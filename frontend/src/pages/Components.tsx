@@ -18,6 +18,7 @@ import {
   type IconName,
   type SwitchState,
 } from "../components/ui";
+import { ThemePicker } from "../components/layout/ThemePicker";
 
 // Every component in every state, so each can be checked without the van.
 // Dev only (see main.tsx): it is not part of the production bundle.
@@ -46,6 +47,10 @@ export function Components() {
     <div className="min-h-dvh bg-page p-4 text-ink md:p-6">
       <main className="mx-auto flex max-w-2xl flex-col gap-8">
         <h1 className="text-title">Component set</h1>
+
+        <Block title="Theme">
+          <ThemePicker />
+        </Block>
 
         <Block title="Button">
           <div className="flex flex-wrap gap-2">

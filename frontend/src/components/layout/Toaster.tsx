@@ -7,15 +7,15 @@ import { Icon, type IconName } from "../ui";
 // Toasts float over the green tiles, so they never use the green fill. Dark
 // for everything, red for errors; a lime check icon on dark says "worked".
 const STYLES: Record<ToastKind, string> = {
-  success: "bg-ink text-surface",
-  error: "bg-danger text-surface",
-  info: "bg-ink text-surface",
+  success: "bg-toast text-deep-ink",
+  error: "bg-danger text-deep-ink",
+  info: "bg-toast text-deep-ink",
 };
 
 const ICON_TONE: Record<ToastKind, string> = {
   success: "text-on",
-  error: "text-surface",
-  info: "text-surface",
+  error: "text-deep-ink",
+  info: "text-deep-ink",
 };
 
 const ICON: Record<ToastKind, IconName> = {

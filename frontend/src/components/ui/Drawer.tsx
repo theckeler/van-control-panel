@@ -34,7 +34,7 @@ export function Drawer({
       className={clsx(
         "m-0 h-dvh max-h-none w-full max-w-none bg-surface p-0 text-ink shadow-overlay",
         "md:ml-auto md:w-96",
-        "backdrop:bg-ink/50",
+        "backdrop:bg-scrim",
       )}
     >
       {open && (

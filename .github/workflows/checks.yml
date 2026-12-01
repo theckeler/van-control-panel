@@ -34,3 +34,6 @@ jobs:
 
       - name: Check cost
         run: node checks/cost.mjs
+
+      - name: Check contrast
+        run: node checks/contrast.mjs

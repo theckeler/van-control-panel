@@ -1,7 +1,7 @@
 # Architecture — Van Control Panel
 
 
-**Last updated:** 2026-11-27
+**Last updated:** 2026-12-01
 ## Overview
 
 The system has three physical layers: the van's 12V electrical hardware, a Raspberry Pi 4B that reads and controls it, and a web dashboard that the user interacts with from any device on the local network or remotely via Tailscale.
@@ -63,6 +63,9 @@ src/
 │                          started before a local change (click) is dropped so it
 │                          cannot overwrite it
 │
+├── store/theme.ts         Puts light or dark on <html>, from the saved choice
+│                          or the device
+│
 ├── hooks/usePolling.ts    Calls fetchAll() on mount + every 5s
 │                          Dashboard mounts this once
 │
@@ -79,7 +82,8 @@ src/
 │   ├── drawers/            One per concern: WiFi, Mode, Backup, System,
 │   │                      History (SOC, Solar, Photos)
 │   ├── dialogs/            PowerDialog, HotspotOffDialog
-│   └── layout/             Header, ActionRow, Toaster, ErrorBoundary
+│   └── layout/             Header, ActionRow, Toaster, ThemePicker,
+│                           ErrorBoundary
 │
 └── pages/
     └── Dashboard.tsx       Composes all cards, mounts usePolling, holds which

@@ -1,6 +1,6 @@
 # Log
 
-**Last updated:** 2026-11-27
+**Last updated:** 2026-12-01
 
 One entry per working session, newest last. Held while work is in progress and finalised at PR time.
 
@@ -214,3 +214,28 @@ One entry per working session, newest last. Held while work is in progress and f
 **Not checked:** the real hotspot switch, anything on the Pi, a real iPhone or a screen reader. "Hotspot" and "Ethernet" are still cut off at 320px.
 
 **Next:** deploy to the Pi and run the live checks, including the hotspot switch from a phone that is not on the hotspot. Then dark mode.
+
+## 2026-12-01: Session 9, light and dark
+
+**Asked for:** "Lets talk light/dark now, good time?" (2026-11-29), then previews, "Soft lime", "Build it" (2026-12-01), "Love it" and "Start the PR".
+
+**Done**
+- Auto, Light and Dark under System → Appearance, Auto by default, saved on each device and applied before the first paint.
+- A dark set of the color tokens. Circuit tiles that are on use a soft lime tint in dark; light is meant to look as before.
+- Fixed colors for text on bright and deep fills, a dark layer behind pop-ups in both themes, and charts and the browser bar that follow the theme.
+- `checks/contrast.mjs` reads the stylesheet and checks 27 light and 29 dark color pairs. It runs on pull requests beside the cost check.
+- Docs, `CLAUDE.md` and `decisions.md` updated.
+
+**Found**
+- Previewing with temporary color overrides, before changing any code, showed two problems: the layer behind pop-ups turned milky white, because it was made from the text color, and the weak WiFi tile's gray text fell to about 4.0:1. Text on solid lime and on red had the same cause.
+- About 90 minutes passed between "Build it" and "Love it", including waiting. Most components needed no change because they already used tokens.
+- The contrast script was made to fail on purpose (the old gray, and a missing color) before it was trusted.
+- The preview pane reported its page as hidden, which froze color transitions and produced half-switched screenshots. The iOS simulator showed the real behavior.
+- A running dev server did not pick up new Tailwind color names until it was restarted.
+
+**Checked:** type check, build, cost check (JavaScript 179.2 KB of 200, CSS 4.8 KB of 8) and contrast check; demo in dark at 375, 768 and 1280px, including the component gallery; the iOS simulator, where Auto switched live in Safari and the Home Screen app kept a readable status bar with the theme forced against the phone's.
+
+**Not checked:** a real iPhone, the Pi, or a screen reader. The contrast script has not yet run on a pull request. No new case-study screenshots. `.claude/skills/van-ui-dev/SKILL.md` could not be edited from this session and still lists removed components.
+
+**Next:** merge (Todd), deploy to the Pi and run the live checks, including the hotspot switch from a phone that is not on the hotspot.
+

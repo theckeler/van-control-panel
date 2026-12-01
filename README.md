@@ -1,7 +1,7 @@
 # Van Control Panel
 
 
-**Last updated:** 2026-11-27
+**Last updated:** 2026-12-01
 > A self-hosted monitoring and control dashboard for a 2023 Mercedes Sprinter VS30 AWD 144" High Roof conversion.
 
 ![Stack](https://img.shields.io/badge/stack-React%20%2B%20FastAPI-orange)
@@ -114,6 +114,8 @@ that build, running on demo data.
   element, so focus handling, Escape and the backdrop come from the browser.
 - **Design tokens in one place** (`tailwind.config.ts` and CSS variables), used by
   name (`on`, `off`, `warn`, `info`) rather than as raw colours.
+- **Light and dark.** Follows the phone, or set it under System. A script in
+  `checks/` fails a color pair that would be hard to read in either theme.
 - **Phone first.** Designed and checked at 375px, then 768 and 1280. Tap targets
   are at least 44px and inputs are 16px so iPhones do not zoom on tap.
 - `npm run dev` also serves `/components`, a gallery of every component in every
@@ -187,11 +189,12 @@ cd backend && python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/uvicorn app.main:app --reload --port 8000
 ```
 
-Before a pull request, check that a change stays cheap for the Pi. GitHub runs
-the same check on pull requests; the limits are in `checks/`.
+Before a pull request, check that a change stays cheap for the Pi and readable
+in light and dark. GitHub runs the same checks on pull requests; they and their
+limits are in `checks/`.
 
 ```bash
-npm --prefix frontend run build && node checks/cost.mjs
+npm --prefix frontend run build && node checks/cost.mjs && node checks/contrast.mjs
 ```
 
 `--include=dev` matters if `NODE_ENV=production` is set in your shell — npm will

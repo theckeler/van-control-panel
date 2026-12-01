@@ -4,10 +4,12 @@
 
 /* ---------------------------------------------------------------------------
    Design tokens (docs/DESIGN-SYSTEM.md). Values are "r g b" triplets so
-   Tailwind can apply opacity. Light only for now; a dark set would be a
-   second block that redefines these same names.
+   Tailwind can apply opacity. The first block is light; the dark block below
+   redefines the names that change. checks/contrast.mjs reads both.
    ------------------------------------------------------------------------- */
 :root {
+  color-scheme: light;
+
   /* Surfaces and text */
   --page: 243 244 246; /* #F3F4F6 */
   --surface: 255 255 255; /* #FFFFFF */
@@ -17,6 +19,12 @@
   --ink-subtle: 106 114 130; /* #6A7282, on surface only */
   --disabled: 153 161 175; /* #99A1AF */
   --control: 82 82 82; /* #525252 */
+
+  /* Fixed in both themes: text on a bright fill (lime, orange, amber) and on
+     a deep one (red, gray, toast). */
+  --bright-ink: 16 24 40; /* #101828 */
+  --deep-ink: 255 255 255; /* #FFFFFF */
+  --toast: 16 24 40; /* #101828 */
 
   /* State fills */
   --on: 124 207 0; /* #7CCF00 */
@@ -38,6 +46,39 @@
   --safe-right: env(safe-area-inset-right, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
+}
+
+/* Dark. The state fills (on, off, info, warn, danger) stay as they are. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --page: 16 18 22; /* #101216 */
+  --surface: 27 30 36; /* #1B1E24 */
+  --line: 52 57 66; /* #343942 */
+  --ink: 237 239 242; /* #EDEFF2 */
+  --ink-muted: 180 188 200; /* #B4BCC8 */
+  --ink-subtle: 140 148 160; /* #8C94A0 */
+  --disabled: 98 106 118; /* #626A76 */
+  --control: 82 88 98; /* #525862 */
+  --toast: 55 62 74; /* #373E4A */
+
+  --on-text: 154 230 0; /* #9AE600 */
+  --off-text: 255 137 4; /* #FF8904 */
+  --info-text: 0 188 255; /* #00BCFF */
+  --warn-text: 255 185 0; /* #FFB900 */
+  --danger-text: 255 120 122; /* #FF787A */
+}
+
+/* The dim layer behind drawers and dialogs. Set on ::backdrop too, because
+   older iOS does not pass variables from the root down to it. */
+:root,
+::backdrop {
+  --scrim: rgb(16 24 40 / 0.5);
+}
+
+:root[data-theme="dark"],
+:root[data-theme="dark"] ::backdrop {
+  --scrim: rgb(0 0 0 / 0.65);
 }
 
 * {
@@ -97,4 +138,31 @@ textarea {
   z-index: 10;
   height: var(--safe-top);
   background-color: rgb(var(--page));
+}
+
+/* A relay that is on: solid lime in light. In dark, large solid blocks glare,
+   so it is a soft tint with a lime border, word and dot. */
+.vc-switch-tile--on {
+  border-color: rgb(var(--on-text) / 0.4);
+  background-color: rgb(var(--on));
+  color: rgb(var(--bright-ink));
+}
+
+.vc-switch-tile--on [data-vc="status-dot"] {
+  background-color: currentColor;
+}
+
+:root[data-theme="dark"] .vc-switch-tile--on {
+  border-color: rgb(var(--on));
+  background-color: rgb(var(--on) / 0.18);
+  color: rgb(var(--ink));
+}
+
+:root[data-theme="dark"] .vc-switch-tile--on [data-vc="status-dot"],
+:root[data-theme="dark"] .vc-switch-tile--on .vc-switch-tile__word {
+  color: rgb(var(--on-text));
+}
+
+:root[data-theme="dark"] .vc-switch-tile--on [data-vc="status-dot"] {
+  background-color: rgb(var(--on-text));
 }

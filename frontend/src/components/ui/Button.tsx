@@ -5,10 +5,10 @@ export type ButtonVariant = "solid" | "outline" | "ghost" | "danger";
 export type ButtonSize = "sm" | "md";
 
 const VARIANT: Record<ButtonVariant, string> = {
-  solid: "bg-on text-ink hover:brightness-95",
+  solid: "bg-on text-bright-ink hover:brightness-95",
   outline: "border border-line bg-surface text-ink hover:bg-page",
   ghost: "text-ink hover:bg-page",
-  danger: "bg-danger text-surface hover:brightness-95",
+  danger: "bg-danger text-deep-ink hover:brightness-95",
 };
 
 // Both sizes keep the 44px tap target. `sm` is for a secondary action in a
