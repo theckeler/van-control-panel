@@ -38,7 +38,7 @@ export function Dialog({
       data-vc={vc}
       aria-labelledby={titleId}
       aria-busy={busy || undefined}
-      className="m-auto w-[calc(100%-2rem)] max-w-sm rounded bg-surface p-0 text-ink shadow-overlay backdrop:bg-ink/50"
+      className="m-auto w-[calc(100%-2rem)] max-w-sm rounded bg-surface p-0 text-ink shadow-overlay backdrop:bg-scrim"
     >
       {open && (
         <div className="flex flex-col gap-4 p-5">

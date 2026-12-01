@@ -6,8 +6,8 @@ import type { Config } from "tailwindcss";
 // which has different greens.
 //
 // Each color is a CSS variable holding an "r g b" triplet (index.css), so
-// a dark set can be added later without touching a component, and opacity
-// modifiers like bg-ink/50 still work.
+// the dark theme redefines it without touching a component, and opacity
+// modifiers like bg-on/15 still work.
 const token = (name: string) => `rgb(var(--${name}) / <alpha-value>)`;
 
 export default {
@@ -27,8 +27,15 @@ export default {
         disabled: token("disabled"),
         control: token("control"),
 
-        // State fills (always paired with `ink` text) and the darker text
-        // variants used for colored words on a light surface.
+        // Text that keeps its color in both themes, the toast fill, and the
+        // layer behind drawers and dialogs.
+        "bright-ink": token("bright-ink"),
+        "deep-ink": token("deep-ink"),
+        toast: token("toast"),
+        scrim: "var(--scrim)",
+
+        // State fills (solid ones take `bright-ink` text) and the text
+        // variants used for colored words on a surface.
         on: { DEFAULT: token("on"), text: token("on-text") },
         off: { DEFAULT: token("off"), text: token("off-text") },
         info: { DEFAULT: token("info"), text: token("info-text") },

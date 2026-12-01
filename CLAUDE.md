@@ -1,6 +1,6 @@
 # CLAUDE.md: Van Control Panel
 
-**Last updated:** 2026-11-27
+**Last updated:** 2026-12-01
 
 Instructions for Claude (and humans) working in this repo.
 
@@ -22,7 +22,7 @@ Read `README.md` first. `docs/CLAUDE.md` is the long hardware and backend refere
 - **Preview UI work locally, in demo mode:** `cd frontend && VITE_DEMO=true npm run dev`. Demo mode needs no Pi, no backend and no hardware. Never test against the live Pi.
 - **Hardware has side effects.** Relays switch real loads and power options reboot a real computer. Don't call POST routes against a real backend. Demo mode and the `scripts/` dry runs are the way to check behavior.
 - Never commit `.env`, `esp32-dometic/secrets.yaml`, `*.db`, photos or Tailscale details. Never print keys, passwords or session secrets.
-- **Keep it cheap for the Pi** (1GB). Before a PR, run `npm --prefix frontend run build && node checks/cost.mjs`; GitHub runs it on pull requests. A new backend loop or poll states how often it runs and whether it uses Bluetooth, starts a process or writes to the SD card. Check-only tools go in `checks/`, never in `frontend/package.json`, because the Pi installs that on each frontend deploy. Raising a limit or approving a package (`checks/`) is Todd's call.
+- **Keep it cheap for the Pi** (1GB). Before a PR, run `npm --prefix frontend run build && node checks/cost.mjs && node checks/contrast.mjs`; GitHub runs them on pull requests. A new backend loop or poll states how often it runs and whether it uses Bluetooth, starts a process or writes to the SD card. Check-only tools go in `checks/`, never in `frontend/package.json`, because the Pi installs that on each frontend deploy. Raising a limit or approving a package (`checks/`) is Todd's call.
 - Auth fails open on purpose when a key is unset, so a bad deploy cannot lock Todd out of the van. Changing that is a decision for Todd, not a cleanup (`docs/FUTURE-FEATURES.md`).
 
 ## Stack facts
@@ -36,6 +36,7 @@ Full rules in `docs/DESIGN-SYSTEM.md` and `docs/UI-PATTERNS.md`. The short versi
 - **Tokens live in one place** (`tailwind.config.ts` plus CSS variables in `index.css`). No raw hex and no raw Tailwind palette colors in components: use semantic tokens (`on`, `off`, `warn`, `info`, `surface`, `ink`).
 - **No UI component libraries** (no MUI, Radix, Headless UI, shadcn). Build our own small component set in `src/components/ui/`. Use native `<dialog>`, `<details>` and the popover API for drawers, dialogs and menus.
 - **One key per component, in every hook.** `SwitchTile` has the key `switch-tile`: the file is `ui/SwitchTile.tsx`, the root element carries `data-vc="switch-tile"`, and any component CSS is `.vc-switch-tile`. One repo search finds all of it.
+- **Light and dark.** A new or changed component is looked at in both themes (the theme picker on `/components`). No `dark:` classes: themes differ in tokens or in `index.css`. A new text-on-color pairing gets a line in `checks/contrast.mjs`.
 - **Mobile first.** Design and test at 375px, then 768 and 1280. Tap targets are at least 44px, gutters are 16px, one primary action per screen.
 - **Every input, select and textarea is 16px** at every width, or iPhones zoom on tap.
 - **Let the layout flow.** No negative margins, and no explicit heights or widths unless really needed (images, icons, full-height drawers). Use padding, gaps and structure.
@@ -60,4 +61,4 @@ Every doc starts with `**Last updated:** YYYY-MM-DD` under its title.
 - `van-case-study`: keep `case-study/` updated (run at the end of every session)
 
 ## Where things are
-`frontend/src/components/ui/` the standard component set · `cards/` dashboard cards · `drawers/` one drawer per concern · `dialogs/` the Power dialog · `store/` zustand · `api/mock.ts` demo data · `docs/` reference · `case-study/` log, decisions, baseline · `bin/` scripts · `checks/` cost limits for the Pi · `scripts/` Pi-side scripts (never run on this machine).
+`frontend/src/components/ui/` the standard component set · `cards/` dashboard cards · `drawers/` one drawer per concern · `dialogs/` the Power dialog · `store/` zustand · `api/mock.ts` demo data · `docs/` reference · `case-study/` log, decisions, baseline · `bin/` scripts · `checks/` cost limits for the Pi and the contrast check · `scripts/` Pi-side scripts (never run on this machine).

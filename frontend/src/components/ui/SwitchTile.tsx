@@ -122,7 +122,8 @@ export function SwitchTile({
         // items-stretch: older iOS aligns a button's contents to the start,
         // which would pull the status dot in beside the name.
         "flex min-h-14 flex-col items-stretch gap-1 rounded border px-3 py-2 text-left transition",
-        state === "on" && "border-on-text/40 bg-on text-ink",
+        // The "on" look differs by theme, so it lives in index.css.
+        state === "on" && "vc-switch-tile--on",
         state !== "on" && "border-line bg-surface text-ink hover:bg-page",
         className,
       )}
@@ -131,7 +132,7 @@ export function SwitchTile({
         {label}
         <StatusDot tone={state === "on" ? "ink" : "off"} />
       </span>
-      <span className="text-value">{word}</span>
+      <span className="vc-switch-tile__word text-value">{word}</span>
     </button>
   );
 }

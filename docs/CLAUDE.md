@@ -1,7 +1,7 @@
 # CLAUDE.md — Van Control Panel
 
 
-**Last updated:** 2026-11-27
+**Last updated:** 2026-12-01
 Context file for Claude Code. Gives full project context so sessions don't require re-explaining the architecture.
 
 **Jump to:** [Quick Start](#quick-start) · [Workflow](#workflow) · [Recovery](#recovery) · [Auth](#auth) ·
@@ -102,7 +102,7 @@ Rollups happen automatically at hour/day/month boundaries in `app/services/data_
 
 Self-hosted GitHub Actions runner on the Pi. Push to `backend/**` → auto deploys. Push to `frontend/**` → builds and deploys. Workflows in `.github/workflows/`.
 
-`checks.yml` is different: it runs on pull requests, on GitHub's machines, and fails one that grows the build past `checks/limits.mjs`, adds a request to the 5s update, or adds a package that is not in `checks/packages.json` (added 2026-11-27, not yet run on a real PR when written).
+`checks.yml` is different: it runs on pull requests, on GitHub's machines, and fails one that grows the build past `checks/limits.mjs`, adds a request to the 5s update, or adds a package that is not in `checks/packages.json` (added 2026-11-27). Since 2026-12-01 it also runs `checks/contrast.mjs`, which fails a light or dark color pair that is hard to read.
 
 Deploy workflow uses `git fetch && git reset --hard origin/main` (not `git pull`) because the Pi may have locally modified files from rsync during development.
 
@@ -210,7 +210,9 @@ frontend/
                          a local change. Click handlers (Shelly toggle, BMS release/
                          connect) update optimistically, roll back on failure, and
                          ignore a second click while one is pending
-    store/settings.ts    Persisted vanName
+    store/settings.ts    Persisted vanName and theme choice (auto, light, dark)
+    store/theme.ts       Applies the theme to the page and follows the device on auto.
+                         Anything reading colors in JavaScript subscribes to it
     store/camera.ts      Camera on/off (a per-browser preference in localStorage), the
                          latest frame, and on-demand capture. Shared by the camera
                          card and the camera switch tile
@@ -263,7 +265,7 @@ frontend/
                          from the UI)
       BackupDrawer.tsx   DB size, row count, nightly job, unsent files, download,
                          and the SD card image section (start, status, stop)
-      SystemDrawer.tsx   Pi health, and release or reconnect the BMS
+      SystemDrawer.tsx   Appearance, Pi health, and release or reconnect the BMS
       HistoryDrawer.tsx  Tabs: SOC 24h, Solar (30 days, or today's peaks until the
                          first midnight rollup), and Photos (last 24h, tap for
                          full size)
@@ -281,6 +283,7 @@ frontend/
       Header.tsx         Van name, demo badge, time and mode name, then round Mode
                          and System buttons
       ActionRow.tsx      Backup and Power, with the camera switch under them
+      ThemePicker.tsx    Auto / Light / Dark, in the System drawer and the gallery
       ErrorBoundary.tsx  Class-based root boundary, console-only logging, "Try
                          again" reset button
       Toaster.tsx        Toast queue, drawn as a popover so it sits above the

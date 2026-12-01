@@ -14,6 +14,7 @@ import {
   YAxis,
 } from "recharts";
 import { useVisibleInterval } from "../../hooks/useVisibleInterval";
+import { useThemeStore } from "../../store/theme";
 import { token } from "../../lib/tokens";
 import { useVanStore } from "../../store/van";
 import { Button, Dialog, Drawer, Section, Spinner } from "../ui";
@@ -77,6 +78,8 @@ function HistoryBody({
   const fetchHistory = useVanStore((s) => s.fetchHistory);
   const historyLoaded = useVanStore((s) => s.historyLoaded);
   const battery = useVanStore((s) => s.battery);
+  // The charts read colors in JavaScript, so redraw when the theme changes.
+  useThemeStore((s) => s.resolved);
 
   // Fetch on open, then every 5 min while open and the tab is visible.
   useVisibleInterval(fetchHistory, 5 * 60 * 1000);

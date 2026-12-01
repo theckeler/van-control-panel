@@ -3,6 +3,7 @@ import { api } from "../../api/client";
 import { formatUptime } from "../../lib/format";
 import { useVanStore } from "../../store/van";
 import type { PiHealth } from "../../types";
+import { ThemePicker } from "../layout/ThemePicker";
 import { Button, Drawer, KeyValue, Section, type KeyValueItem } from "../ui";
 
 export function SystemDrawer({
@@ -120,6 +121,13 @@ function SystemBody() {
         <Button busy={busy} onClick={toggleBms}>
           {released ? "Reconnect BMS" : "Release BMS"}
         </Button>
+      </Section>
+
+      <Section title="Appearance">
+        <p className="text-body text-ink-muted">
+          Auto follows this device. Saved on this device.
+        </p>
+        <ThemePicker />
       </Section>
     </>
   );

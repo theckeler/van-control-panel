@@ -8,9 +8,9 @@ export type IconButtonTone = "control" | "on" | "off";
 // attention. Meaning also goes in the aria-label ("Camera, off"), never in
 // color alone.
 const ICON_TONE: Record<IconButtonTone, string> = {
-  control: "bg-control text-surface",
-  on: "bg-on text-ink",
-  off: "bg-off text-ink",
+  control: "bg-control text-deep-ink",
+  on: "bg-on text-bright-ink",
+  off: "bg-off text-bright-ink",
 };
 
 export function IconButton({

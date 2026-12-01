@@ -1,6 +1,6 @@
 # UI Patterns
 
-**Last updated:** 2026-11-27
+**Last updated:** 2026-12-01
 
 **Status: Built** (2026-11-13). How screens, drawers and menus are put together from the component set in `docs/DESIGN-SYSTEM.md`. When you build a screen, check here first and reuse a pattern rather than inventing one. `case-study/decisions.md` records which calls Todd made and which are still Claude's proposals.
 
@@ -9,12 +9,12 @@ Each component has one key, and every hook for it contains that key, so one sear
 
 | What | Key | File | Markup | CSS (only if needed) |
 |---|---|---|---|---|
-| Primitive | `switch-tile` | `ui/SwitchTile.tsx` | `data-vc="switch-tile"` | `.vc-switch-tile`, children `.vc-switch-tile__label`, variants `--offline` |
+| Primitive | `switch-tile` | `ui/SwitchTile.tsx` | `data-vc="switch-tile"` | `.vc-switch-tile`, children `.vc-switch-tile__word`, variants `--on` |
 | Feature card | `battery-card` | `cards/BatteryCard.tsx` | `data-vc="battery-card"` | `.vc-battery-card` |
 | Drawer | `drawer-wifi` | `drawers/WifiDrawer.tsx` | `data-vc="drawer-wifi"` | |
 | Part inside one | `drawer-wifi-scan` | `drawers/WifiScan.tsx` | `data-vc="drawer-wifi-scan"` | |
 
-- Utilities stay in the markup. No `.vc-*` CSS has been needed so far; it exists only for things utilities can't say.
+- Utilities stay in the markup. `.vc-*` CSS is only for things utilities can't say: the safe-area gutter, and the ON tile's two looks.
 - No abbreviations: `switch-tile`, not `sw-tile`.
 
 ## Page layout
@@ -43,7 +43,7 @@ Keep the existing order of importance: what is on, what is charging, what's cold
 | Battery card | History (round, clock icon) | History drawer, SOC tab |
 | Camera card | Photo history (round, images icon) | History drawer, Photos tab |
 
-A filled tile is something to tap; a white one only reports. Tile state is a border and tint plus a word in the label, never color alone. The camera switch is this phone's own setting: it hides the picture and the capture button here, and the Pi keeps taking timed photos. The icon-only round buttons have an `aria-label`.
+A filled tile is something to tap; a plain one only reports. Tile state is a border and tint plus a word in the label, never color alone. The camera switch is this phone's own setting: it hides the picture and the capture button here, and the Pi keeps taking timed photos. The icon-only round buttons have an `aria-label`.
 
 ## Stat chips tint when out of range
 `Stat` has tones `neutral` (blue outline), `good` (lime), `warn` (amber) and `bad` (red), and a `hint` word beside the value. Thresholds sit at the top of `BatteryCard.tsx`. Voltage: under 12.8V warn and under 12.0V bad ("low"), over 14.6V bad ("high"). Power: green while charging; when drawing it is judged by current against the BMS's 100A rating, 80A or more warn ("heavy"), 100A or more bad ("at limit"). Temp: 45°C or more warn and 55°C or more bad ("hot"); 0°C or less warn ("cold"), or bad ("no charge") while charging; -20°C or less bad ("freezing"). The 100A rating is from Power Queen's listing; the low-voltage and high-temperature limits are still unconfirmed.
@@ -56,7 +56,7 @@ A filled tile is something to tap; a white one only reports. Tile state is a bor
 | WiFi | Uplink (SSID, band, signal, IP), hotspot (status, on/off with a confirm dialog), scan and connect |
 | Mode | Storage / Camp / Trail / In Town, and what the current mode does |
 | Backup | Database size, readings, nightly job, unsent files, download |
-| System | Pi health (temp, load, memory, disk, uptime, throttle), release or reconnect the BMS |
+| System | Appearance (Auto, Light, Dark), Pi health (temp, load, memory, disk, uptime, throttle), release or reconnect the BMS |
 | History | Tabs: SOC 24h, Solar, Photos. Photos is the last 24 hours, and a tap opens the full-size frame in a dialog |
 
 Rules:
@@ -78,10 +78,13 @@ The Power tile opens one `Dialog` with the three actions stacked, the primary at
 Confirmed correct in `docs/CLAUDE.md`, kept in the new design. When a source drops: the card keeps its last reading, dims it, and says "Offline · last seen 4 min ago". Info tiles go to a dashed border and say "Offline". Circuit tiles go dashed with "Unreachable". Never blank a card on one missed poll.
 
 ## Relay tiles
-`SwitchTile` states: **on** (lime fill, "ON"), **off** (white, "OFF"), **offline** (dashed, "Unreachable", or "Offline" below 1024px because the longer word does not fit; the whole tile is the "check again" button), **checking** ("Checking…" with a spinning mark, taps ignored, until the unit answers or three tries fail), **busy** (taps ignored). A tap toggles and waits for the backend's confirmed state before showing the new one: the UI never claims on until the Shelly said so. The mock's "Door Lights" tile is a placeholder and is not built.
+`SwitchTile` states: **on** (lime fill, soft lime tint in dark, "ON"), **off** (plain, "OFF"), **offline** (dashed, "Unreachable", or "Offline" below 1024px because the longer word does not fit; the whole tile is the "check again" button), **checking** ("Checking…" with a spinning mark, taps ignored, until the unit answers or three tries fail), **busy** (taps ignored). A tap toggles and waits for the backend's confirmed state before showing the new one: the UI never claims on until the Shelly said so. The mock's "Door Lights" tile is a placeholder and is not built.
 
 ## Check again
 An offline source that can be asked again is one big button: the tile itself, with a `RetryGlyph` as the sign. Never put a small button inside it. A tap tries up to three times, 2s apart (`RECHECK_TRIES` in `store/van.ts`), showing "Checking…", then a toast says whether it came back. A relay tile that comes back ignores taps for 1s (`SETTLE_MS`), because the same spot now switches a real load. The battery is the exception: it keeps a separate "Retry now" button and tries once, because retrying the BMS too fast can lock it up.
+
+## Light and dark
+System → Appearance: **Auto** (the default, follows the phone), **Light** or **Dark**, saved on each device. The page, drawers, dialogs, toasts, charts and the browser bar all follow. Rules for components are in `docs/DESIGN-SYSTEM.md` → Light and dark.
 
 ## Home Screen on iPhone
 Opened from the Home Screen, the app is full screen and draws under the status bar and home bar. The dashboard gutter, a solid strip behind the status bar, drawers and toasts add the `--safe-*` variables (`index.css`), which are zero in a browser. Anything new that touches a screen edge must too. To try it on a desktop, set the variables on the root element; the iOS simulator shows the real thing. `index.html` carries `apple-mobile-web-app-capable` so older iOS opens the icon as an app; a new tag only applies to an icon added after it.
@@ -90,14 +93,14 @@ Opened from the Home Screen, the app is full screen and draws under the status b
 Turning the hotspot off always asks first (`dialogs/HotspotOffDialog`, shared by the tile and the WiFi drawer): it can drop the phone being used, and the circuits and the fridge are on it. Turning it on is immediate. Until the first answer from the Pi the tile says "Unknown" and does nothing.
 
 ## Feedback
-- **Toast** for the result of a quick action ("Found 4 networks", "Hotspot off"). Dark, red for errors, never green, because it floats over the lime tiles. It is a popover so it sits above open drawers; while a modal is open the page behind it is inert, so a toast over a drawer can't be tapped (it times out on its own).
+- **Toast** for the result of a quick action ("Found 4 networks", "Hotspot off"). A dark fill (lighter gray in the dark theme), red for errors, never green, because it floats over the lime tiles. It is a popover so it sits above open drawers; while a modal is open the page behind it is inert, so a toast over a drawer can't be tapped (it times out on its own).
 - **`Dialog`** for anything that can lose connectivity or power.
 - **No `alert()`**, no silent failures. A rejected relay command shows an error tile state and a toast.
 
 ## Accessibility checklist (applies to every pattern)
 - Icon-only controls have `aria-label`. Decorative icons are `aria-hidden`.
 - State is text or an icon as well as color.
-- Contrast: text 4.5:1, icons and borders 3:1 (token table in `docs/DESIGN-SYSTEM.md`).
+- Contrast: text 4.5:1, icons and borders 3:1, in light and dark (token table in `docs/DESIGN-SYSTEM.md`, `checks/contrast.mjs`).
 - Visible focus on everything, in a logical order. Drawers trap and restore focus.
 - Dialog labels point at their own title with a unique id (`useId`).
 - Inputs are 16px. Tap targets are 44px.
@@ -106,7 +109,6 @@ Turning the hotspot off always asks first (`dialogs/HotspotOffDialog`, shared by
 ## Not built
 - The Figma's camera light and options buttons: there is no API for either.
 - A per-relay overflow menu (timers), from `docs/FUTURE-FEATURES.md`.
-- Dark theme.
 
 ## Open questions for Todd
 1. Are the Stat chip thresholds right for the Power Queen pack? Check them against its datasheet and real draws.

@@ -37,9 +37,20 @@
     <link rel="icon" type="image/svg+xml" href="/van.svg" />
     <script>
       (function () {
-        // Light only for now. When dark mode is built, this is where the
-        // saved choice gets applied before first paint.
-        document.documentElement.dataset.theme = "light";
+        // The theme saved by store/settings.ts, applied before first paint so
+        // dark does not flash white. store/theme.ts keeps it up to date.
+        var choice = "auto";
+        try {
+          var saved = JSON.parse(localStorage.getItem("van-settings"));
+          if (saved && saved.state && saved.state.theme) choice = saved.state.theme;
+        } catch (e) {}
+        var dark =
+          choice === "dark" ||
+          (choice === "auto" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+        if (dark) {
+          document.querySelector('meta[name="theme-color"]').setAttribute("content", "#101216");
+        }
       })();
     </script>
   </head>
