@@ -12,7 +12,7 @@ computer straight into the Pi's Ethernet port — no router, no WiFi needed.
 - Autoconnects at boot, so it is always waiting — a spare key, not a toggle.
   Deliberately no frontend control: a fallback you enable from the dashboard
   is useless when the dashboard is unreachable.
-- `10.55.0.x` chosen to avoid collisions (hotspot 10.42, OHeck 192.168.1,
+- `10.55.0.x` chosen to avoid collisions (hotspot 10.42, HomeNet 192.168.1,
   Starlink 192.168.4).
 
 ## How to connect

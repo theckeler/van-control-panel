@@ -1,7 +1,7 @@
 # Starlink Mini — Local Status on the Dashboard
 
 
-**Last updated:** 2026-11-12
+**Last updated:** 2026-12-04
 **Status:** live. Validated against the dish 2026-08-27 (see `CLAUDE.md`, Known Limitations). The static route below is **not persistent** (checked 2026-10-19).
 
 `backend/app/services/starlink.py`, `/starlink/` and `/starlink/raw`,
@@ -51,7 +51,7 @@ ping -c3 192.168.100.1
 **`192.168.4.1`, not `192.168.1.1`.** Starlink was renumbered off
 `192.168.1.0/24` in Aug 2026 because both routers were handing out the same
 range — see the Subnets table in `CLAUDE.md`. And `wlan1`, not `wlan0` or `eth0`: the
-Pi joins Starlink over WiFi on the USB dongle (`wlan0` is the TwitchWiFi hotspot).
+Pi joins Starlink over WiFi on the USB dongle (`wlan0` is the VanHotspot hotspot).
 
 Make it persistent on the Starlink profile. This Pi uses NetworkManager;
 `dhcpcd` is installed but inactive, so a `/etc/dhcpcd.conf` entry (the usual
@@ -73,11 +73,11 @@ downstream will work, and the failure will present as a generic gRPC
 
 This is worth thinking through before trusting the card.
 
-The Pi drops to the OHeck home network when Starlink fails, and
+The Pi drops to the HomeNet home network when Starlink fails, and
 NetworkManager **does not roam back** on its own — that's a documented gotcha
 in `CLAUDE.md`, patched by the `90-prefer-starlink` dispatcher script.
 
-While the Pi is on OHeck it is not on Starlink's LAN at all, so the dish is
+While the Pi is on HomeNet it is not on Starlink's LAN at all, so the dish is
 unreachable regardless of whether Starlink itself is working. The card will
 correctly show "Offline / Dish unreachable".
 
