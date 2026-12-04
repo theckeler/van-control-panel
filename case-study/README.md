@@ -1,6 +1,6 @@
 # Case study: Van Control Panel
 
-**Last updated:** 2026-11-18
+**Last updated:** 2026-12-04
 
 This project is a case study of building a real hardware dashboard with an AI workspace around it. It sits beside LiteAF and Boots Off in Todd's `Ai-Workspace-Playbook`, as a personal project rather than a client one.
 
@@ -14,7 +14,13 @@ A solo developer, one Raspberry Pi in a van, hardware that has side effects, and
 - `assets/`: dated screenshots. `before-2026-11-12/` is the pre-redo UI and `after-2026-11-13/` the rebuilt one (demo mode, 2x). In six of the before images the Pi's hotspot name is covered with a dark bar, because the demo data used the real name at the time. The originals are still in git history.
 
 ## Publishing
-**Nothing is cleared for publishing yet.** Todd decides, and records it here.
+Todd decides, and records it here.
+
+| Date | Cleared by | What |
+|---|---|---|
+| 2026-11-27 | Todd | The Van Control Panel case study on Todd's portfolio: the redesign story, demo-mode before and after screenshots, and a link to the public demo |
+
+Anything beyond that list is not cleared yet.
 
 Before anything leaves this repo, remove or generalise:
 - the van's location, routes and where it parks;

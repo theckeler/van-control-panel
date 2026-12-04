@@ -1,7 +1,11 @@
 # Architecture — Van Control Panel
 
 
-**Last updated:** 2026-12-01
+**Last updated:** 2026-12-04
+
+> WiFi names here are placeholders (`CampWiFi`, `HomeNet`, `VanHotspot`). Use the real profile names from the Pi.
+> The hotspot profile name must match `HOTSPOT_CONNECTION` in `backend/app/services/network.py`.
+
 ## Overview
 
 The system has three physical layers: the van's 12V electrical hardware, a Raspberry Pi 4B that reads and controls it, and a web dashboard that the user interacts with from any device on the local network or remotely via Tailscale.
@@ -37,7 +41,7 @@ The system has three physical layers: the van's 12V electrical hardware, a Raspb
 │ EcoFlow River 2 Max (also powers the Pi) .. BLE, % only │
 │                                                         │
 │ Shelly 1 Gen4 x4 (USB outlets, Garage, PS Input 1,      │
-│   PS Input 2) ........ WiFi, TwitchWiFi, local HTTP     │
+│   PS Input 2) ........ WiFi, VanHotspot, local HTTP     │
 │ Dometic CFX5 fridge .. via ESP32-S3 BLE bridge on WiFi  │
 │ Starlink Mini ........ local gRPC 192.168.100.1:9200    │
 │ Logitech C922 webcam ................... USB, v4l2-ctl  │
@@ -212,7 +216,7 @@ See `docs/HARDWARE.md` for why `ffmpeg` and the CSI camera module were abandoned
 ┌───────────────────────────────────────────────────────────────────┐
 │ VAN NETWORK                                                       │
 │                                                                   │
-│ wlan0 (onboard radio) — TwitchWiFi hotspot AP, 10.42.0.1          │
+│ wlan0 (onboard radio) — VanHotspot hotspot AP, 10.42.0.1          │
 │   fixed addresses (DHCP reservations, known-devices.conf):        │
 │   ├── Shelly USB Outlets   shelly1g4-d885acec6aac  .102           │
 │   ├── Shelly Garage        shelly1g4-d885acf36a28  .215           │
@@ -222,9 +226,9 @@ See `docs/HARDWARE.md` for why `ffmpeg` and the CSI camera module were abandoned
 │   └── phones / iPads       DHCP 10.42.0.x                         │
 │                                                                   │
 │ wlan1 (USB dongle, external antenna) — uplink client              │
-│   Starlink "Sir Salettelot"   priority 100  (192.168.4.x)         │
+│   Starlink "CampWiFi"   priority 100  (192.168.4.x)         │
 │   networks saved from the dashboard   priority 75                 │
-│   OHeck (home)                priority 50  (192.168.1.x)          │
+│   HomeNet (home)                priority 50  (192.168.1.x)          │
 │                                                                   │
 │ eth0 — wired rescue port, 10.55.0.1/24 (shared; down if no cable) │
 │                                                                   │
@@ -235,18 +239,18 @@ See `docs/HARDWARE.md` for why `ffmpeg` and the CSI camera module were abandoned
 
 Remote access: phone/Mac → Tailscale DERP → Pi → nginx :80.
 
-**TwitchWiFi shares wlan1's internet (NAT), since 2026-09-01.** The kernel's
+**VanHotspot shares wlan1's internet (NAT), since 2026-09-01.** The kernel's
 masquerade rules do not survive a reboot, so `scripts/70-hotspot-nat`, a
 NetworkManager dispatcher script, re-applies them whenever wlan0 or eth0 comes up
 (`ip_forward`, MASQUERADE for 10.42.0.0/24 and 10.55.0.0/24 out through wlan1,
-plus the FORWARD rules). Phones and iPads on TwitchWiFi therefore get internet
+plus the FORWARD rules). Phones and iPads on VanHotspot therefore get internet
 through whatever wlan1 is joined to. Outbound NAT only: nothing is port-forwarded.
 The hotspot's DNS forwards to `192.168.1.1` (`upstream-dns.conf`), which is
-OHeck's router; how that behaves while on Starlink has not been verified.
-(Earlier versions of this document, and of CLAUDE.md, said TwitchWiFi had no
+HomeNet's router; how that behaves while on Starlink has not been verified.
+(Earlier versions of this document, and of CLAUDE.md, said VanHotspot had no
 internet route by design. That was true until 2026-09-01.)
 
-**`van-pi.local` resolves on TwitchWiFi** via static address records in
+**`van-pi.local` resolves on VanHotspot** via static address records in
 `/etc/NetworkManager/dnsmasq-shared.d/` (`van-pi.conf` → 10.42.0.1,
 `eth0-van-pi.conf` → 10.55.0.1). NM's hotspot dnsmasq treats `.local` as a special
 mDNS domain otherwise and returns NXDOMAIN.
@@ -261,12 +265,12 @@ going dark). Name lookup is therefore instant, **not** an mDNS round trip. To ad
 device: add a `dhcp-host=` line to `known-devices.conf`, a line to the script's
 `restore_hosts`, and an entry to `SHELLY_UNITS`.
 
-**wlan0 is not a client.** The old Starlink and OHeck client profiles on wlan0
-have `autoconnect: no`. Only the TwitchWiFi hotspot runs on wlan0.
+**wlan0 is not a client.** The old Starlink and HomeNet client profiles on wlan0
+have `autoconnect: no`. Only the VanHotspot hotspot runs on wlan0.
 
-**Shellys are on TwitchWiFi.** Because TwitchWiFi is the Pi's own AP, the
+**Shellys are on VanHotspot.** Because VanHotspot is the Pi's own AP, the
 Shellys are reachable as long as the Pi is running, regardless of whether
-Starlink or OHeck is active. If one shows `reachable: false`, check that unit's
+Starlink or HomeNet is active. If one shows `reachable: false`, check that unit's
 power and WiFi first. DNS is not the cause (see above), and an unreachable unit
 costs `GET /shelly/` a 3-second HTTP timeout on every poll.
 

@@ -1,7 +1,11 @@
 # Troubleshooting
 
 
-**Last updated:** 2026-11-24
+**Last updated:** 2026-12-04
+
+> WiFi names here are placeholders (`CampWiFi`, `HomeNet`, `VanHotspot`). Use the real profile names from the Pi.
+> The hotspot profile name must match `HOTSPOT_CONNECTION` in `backend/app/services/network.py`.
+
 Common issues and their fixes for the Van Control Panel system.
 
 ---
@@ -185,7 +189,7 @@ If mDNS resolution itself is failing, see the "mDNS: van-pi.local does not
 resolve" section below.
 
 **Do not pin `van-pi.local` in `/etc/hosts`.** The Pi's IP changes between
-Starlink (192.168.4.x) and OHeck (192.168.1.x). A stale entry silently breaks
+Starlink (192.168.4.x) and HomeNet (192.168.1.x). A stale entry silently breaks
 SSH and the dev proxy.
 
 ---
@@ -214,7 +218,7 @@ Look at:
 - **Signal level** — below about -65 dBm is marginal
 - **Bit Rate** — the radio falls back to a low rate (e.g. 13-14 Mb/s) when the link is unstable
 
-_(wlan1 is the uplink client radio — the USB dongle. wlan0 runs the TwitchWiFi
+_(wlan1 is the uplink client radio — the USB dongle. wlan0 runs the VanHotspot
 AP and won't show client signal stats.)_
 
 ### Fix
@@ -234,7 +238,7 @@ needed. `CLAUDE.md`'s Networking section has the applied-and-verified fix:
 
 ```bash
 sudo nmcli connection modify starlink-wlan1 802-11-wireless.powersave 2
-sudo nmcli connection modify oheck-wlan1 802-11-wireless.powersave 2
+sudo nmcli connection modify homenet-wlan1 802-11-wireless.powersave 2
 ```
 
 (`2` is the enum for disabled — note the dot in `802-11-wireless.powersave`,
@@ -680,27 +684,27 @@ curl -s -H "X-Forwarded-For: 1.2.3.4" http://localhost:8000/mppt/
 ### Cause (historical, fixed 2026-08-31)
 
 Used to be a network split: the Pi and the ESP32 had to be on the _same_ WAN
-network (Starlink or OHeck) for mDNS resolution (`dometic-bridge.local`) to
+network (Starlink or HomeNet) for mDNS resolution (`dometic-bridge.local`) to
 work, and the Pi's `prefer-starlink` dispatcher could switch `wlan1` out from
 under the ESP32 at any time.
 
-**Fixed by moving the ESP32 to `TwitchWiFi`** (`wlan0`, the Pi's own
+**Fixed by moving the ESP32 to `VanHotspot`** (`wlan0`, the Pi's own
 always-on hotspot AP, 10.42.0.1) as its primary network, same as the
 Shellys. The ESP32 is now reachable any time the Pi is powered on,
 independent of which WAN uplink `wlan1` is using — no more drift, no reboot
 watchdog needed. If this still happens, it's no longer a WAN-network split;
-check instead whether the ESP32 actually associated with TwitchWiFi.
+check instead whether the ESP32 actually associated with VanHotspot.
 
 ### Check
 
 ```bash
 ssh todd@van-pi.local
-ip -4 addr show wlan0 | grep inet      # should show 10.42.0.1 (TwitchWiFi AP)
+ip -4 addr show wlan0 | grep inet      # should show 10.42.0.1 (VanHotspot AP)
 getent hosts dometic-bridge.local      # can the Pi resolve the ESP32?
 ```
 
 Also check the ESP32's own serial/web log for which SSID it associated with
-— if it's on Starlink instead of TwitchWiFi, TwitchWiFi may have been out of
+— if it's on Starlink instead of VanHotspot, VanHotspot may have been out of
 range or its password in `secrets.yaml` may be stale.
 
 ---
@@ -784,16 +788,16 @@ separate setup that has not been done.
 
 ---
 
-## van-pi.local doesn't resolve when connected to TwitchWiFi
+## van-pi.local doesn't resolve when connected to VanHotspot
 
 ### Symptoms
 
-- `http://van-pi.local` fails to load on a phone or laptop connected to TwitchWiFi
+- `http://van-pi.local` fails to load on a phone or laptop connected to VanHotspot
 - The Pi is reachable by its IP (`10.42.0.1`) but not by hostname
 
 ### Cause
 
-NM's hotspot runs dnsmasq for DHCP and DNS on TwitchWiFi clients. dnsmasq
+NM's hotspot runs dnsmasq for DHCP and DNS on VanHotspot clients. dnsmasq
 treats `.local` as a special mDNS domain and returns NXDOMAIN even with an
 explicit `address=` directive — it never looks up `.local` names in its own
 address table. The fix requires a static conf file in `conf-dir` that loads at
@@ -817,7 +821,7 @@ Restart the hotspot to force a dnsmasq restart (SIGHUP only clears the cache;
 conf-dir files are only read at startup):
 
 ```bash
-sudo nmcli connection down TwitchWiFi && sudo nmcli connection up TwitchWiFi
+sudo nmcli connection down VanHotspot && sudo nmcli connection up VanHotspot
 ```
 
 This is persistent — the file survives reboots and the hotspot loads it every time.
@@ -862,7 +866,7 @@ CLAUDE.md → Networking → Signal quality.
 
 ### Symptoms
 
-- `van-pi.local` works on Tailscale but is flaky on OHeck — "sometimes loads,
+- `van-pi.local` works on Tailscale but is flaky on HomeNet — "sometimes loads,
   sometimes doesn't"
 - `ping van-pi.local` is fast and clean (it uses IPv4)
 - But the browser hangs or takes many seconds before loading
@@ -898,8 +902,8 @@ Confirmed 2026-08-30. Persists across reboots (it's a config file change).
 ### The bigger cause: avahi advertising on the hotspot interface
 
 The IPv6 fix above helped but wasn't the whole story. With `wlan0` running the
-`VanControlPanel` hotspot (`10.42.0.1`) and `wlan1` on the OHeck uplink, avahi
-by default advertises `van-pi.local` on **every** interface. A client on OHeck
+`VanControlPanel` hotspot (`10.42.0.1`) and `wlan1` on the HomeNet uplink, avahi
+by default advertises `van-pi.local` on **every** interface. A client on HomeNet
 would get two answers: the correct `192.168.1.206` from `wlan1`, and a
 `0.0.0.0` / "No Such Record" from the isolated hotspot interface. When the
 browser picked the `0.0.0.0` answer it hung forever on a null address — the
@@ -921,7 +925,7 @@ separately from the OS resolver.
 
 **Note if the hotspot subnet ever needs `van-pi.local` too:** this
 deliberately stops advertising there. Hotspot clients use the dnsmasq
-`address=/van-pi.local/10.42.0.1` file instead (see the TwitchWiFi entry
+`address=/van-pi.local/10.42.0.1` file instead (see the VanHotspot entry
 above), which is the correct answer for that subnet — so both paths still
 work, each via the right mechanism.
 
@@ -929,30 +933,30 @@ work, each via the right mechanism.
 single global knob — it governs the Pi's own avahi _resolving other devices'_
 `.local` names just as much as it governs _publishing_ `van-pi.local`.
 Dropping `wlan0` broke `shelly.py`'s hostname lookups for any Shelly (or the
-ESP32 fridge bridge) actually joined to TwitchWiFi at the time — surfaced as
+ESP32 fridge bridge) actually joined to VanHotspot at the time — surfaced as
 PS Input 1 showing `reachable: false` while it was the only unit on
-TwitchWiFi and the rest were on OHeck. `allow-interfaces=wlan0,wlan1,tailscale0`
-resolves both: OHeck clients still get a fast, single-answer `van-pi.local`
+VanHotspot and the rest were on HomeNet. `allow-interfaces=wlan0,wlan1,tailscale0`
+resolves both: HomeNet clients still get a fast, single-answer `van-pi.local`
 (retested 2026-08-31, `302` in 17ms, no regression), and the Pi can resolve
-TwitchWiFi-side devices again. The original hotspot-interface answer must
+VanHotspot-side devices again. The original hotspot-interface answer must
 have been transient/interface-state-dependent rather than a permanent
 property of advertising on `wlan0` — worth re-testing if the hang ever
 recurs, but re-including `wlan0` did not reproduce it.
 
 ### Why there is no single plain hostname for all three networks
 
-Asked 2026-08-31: one URL that works on OHeck, TwitchWiFi, and Tailscale
+Asked 2026-08-31: one URL that works on HomeNet, VanHotspot, and Tailscale
 alike. There isn't one, and it's worth writing down why so it isn't
 re-chased.
 
 Each network resolves names through a **different authority the Pi does not
 control**:
 
-- **OHeck** — the OHeck router is the DNS server. It has never heard of any
+- **HomeNet** — the HomeNet router is the DNS server. It has never heard of any
   Pi hostname. The Pi cannot inject a name into the router's answers. The
   _only_ reason `van-pi.local` works here is that `.local` bypasses the
   router entirely via mDNS multicast.
-- **TwitchWiFi (hotspot)** — the Pi's own dnsmasq is the DNS server, so it
+- **VanHotspot (hotspot)** — the Pi's own dnsmasq is the DNS server, so it
   can answer anything (`.local` via the `address=` file, or any other name).
   But clients special-case `.local` to mDNS and never ask dnsmasq for it —
   and avahi is restricted off this interface (above) — so `.local` fails
@@ -961,7 +965,7 @@ control**:
   regardless of WiFi.
 
 A non-`.local` name like `van.pi` can only be answered where the Pi controls
-DNS, i.e. the hotspot only. It cannot work on OHeck. A `.local` name can't
+DNS, i.e. the hotspot only. It cannot work on HomeNet. A `.local` name can't
 work on the hotspot. So no single name spans all three.
 
 **The actual one-URL-for-everything answer is Tailscale** — it's the only
@@ -983,7 +987,7 @@ it to work everywhere, and both are now in place:
 2. **Same-network traffic routes directly, not through the internet.**
    Verified: `tailscale ping van-pi` from a device on the same network as the
    Pi returns `pong from van-pi via 192.168.1.206:41641` — the Pi's *local*
-   IP, not a Tailscale relay. 8ms, a local hop. So on OHeck, Starlink, or the
+   IP, not a Tailscale relay. 8ms, a local hop. So on HomeNet, Starlink, or the
    hotspot, `van-pi` traffic stays on the local network and never leaves it,
    even though the name is resolved via Tailscale.
 
@@ -995,7 +999,7 @@ internet, coordination always succeeds and direct local routing kicks in.
 In practice: `van-pi` works everywhere and is fast/local when you're near the
 Pi. If you're ever fully off-grid with a freshly-booted everything and it
 won't resolve, fall back to `http://10.42.0.1` (hotspot) or
-`http://van-pi.local` (OHeck/Starlink), which need no coordination at all.
+`http://van-pi.local` (HomeNet/Starlink), which need no coordination at all.
 
 ---
 

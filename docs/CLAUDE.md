@@ -1,7 +1,11 @@
 # CLAUDE.md — Van Control Panel
 
 
-**Last updated:** 2026-12-01
+**Last updated:** 2026-12-04
+
+> WiFi names here are placeholders (`CampWiFi`, `HomeNet`, `VanHotspot`). Use the real profile names from the Pi.
+> The hotspot profile name must match `HOTSPOT_CONNECTION` in `backend/app/services/network.py`.
+
 Context file for Claude Code. Gives full project context so sessions don't require re-explaining the architecture.
 
 **Jump to:** [Quick Start](#quick-start) · [Workflow](#workflow) · [Recovery](#recovery) · [Auth](#auth) ·
@@ -50,7 +54,7 @@ A self-hosted IoT monitoring and control dashboard for a converted 2023 Mercedes
 ### Shelly Control
 
 Four Shelly 1 Gen4 units are configured in `SHELLY_UNITS` (`shelly.py`), all on
-TwitchWiFi, the Pi's own hotspot (10.42.0.1/24), with fixed DHCP addresses. They are
+VanHotspot, the Pi's own hotspot (10.42.0.1/24), with fixed DHCP addresses. They are
 addressed by `.local` name, but the names are **pinned in `/etc/hosts`** by
 `scripts/70-hotspot-nat`, so lookup is instant (not an mDNS round trip):
 
@@ -68,8 +72,8 @@ failed polls (3 in a row, about 15s: `PAUSE_AFTER_FAILURES` in `shelly.py`) it i
 tile is a "check again" button, and `POST /shelly/{id}/recheck` brings it back.
 
 Control via httpx async HTTP to Shelly local REST API. The Shellys are on
-TwitchWiFi, so they are reachable as long as the Pi is running, independent of
-Starlink/OHeck state.
+VanHotspot, so they are reachable as long as the Pi is running, independent of
+Starlink/HomeNet state.
 
 ### Frontend Server
 
@@ -621,26 +625,26 @@ Starlink with the home network as fallback.
 
 | Network  | SSID             | Notes                                           |
 | -------- | ---------------- | ----------------------------------------------- |
-| Starlink | `Sir Salettelot` | Preferred. Dual band, associate on ch 40 (5GHz) |
-| Home     | `OHeck`          | Fallback. Prefer its 5GHz band                  |
+| Starlink | `CampWiFi` | Preferred. Dual band, associate on ch 40 (5GHz) |
+| Home     | `HomeNet`          | Fallback. Prefer its 5GHz band                  |
 
 **Pi priority** is set in NetworkManager on `wlan1` (the uplink radio):
 
 ```bash
 nmcli -f NAME,AUTOCONNECT-PRIORITY connection show
 # starlink-wlan1       100
-# oheck-wlan1           50
+# homenet-wlan1           50
 ```
 
-`wlan0` profiles (`starlink`, `netplan-wlan0-OHeck`) still exist but have
+`wlan0` profiles (`starlink`, `netplan-wlan0-HomeNet`) still exist but have
 `autoconnect: no` — they're disabled so the hotspot owns that radio.
 
-**Shelly network:** All four configured units are on TwitchWiFi (10.42.0.1/24).
+**Shelly network:** All four configured units are on VanHotspot (10.42.0.1/24).
 To configure a Shelly's WiFi:
 
 ```bash
 curl -s "http://<ip>/rpc/WiFi.SetConfig" -H 'Content-Type: application/json' \
-  -d '{"config":{"sta":{"ssid":"TwitchWiFi","pass":"...","enable":true}}}'
+  -d '{"config":{"sta":{"ssid":"VanHotspot","pass":"...","enable":true}}}'
 ```
 
 ### Subnets
@@ -648,11 +652,11 @@ curl -s "http://<ip>/rpc/WiFi.SetConfig" -H 'Content-Type: application/json' \
 | Network  | Range            | Router        |
 | -------- | ---------------- | ------------- |
 | Starlink | `192.168.4.0/24` | `192.168.4.1` |
-| OHeck    | `192.168.1.0/24` | `192.168.1.1` |
+| HomeNet    | `192.168.1.0/24` | `192.168.1.1` |
 
 Starlink was renumbered off `192.168.1.0/24` in Aug 2026 because both routers
 were handing out the same range, which made an IP meaningless as an identifier.
-During a split, `192.168.1.60` was simultaneously a Shelly on OHeck and an
+During a split, `192.168.1.60` was simultaneously a Shelly on HomeNet and an
 unrelated device on Starlink. Now the range alone tells you which network a
 device is on.
 
@@ -660,7 +664,7 @@ The Starlink app offers a fixed list of subnets, not free entry. `192.168.4.1/24
 was picked from that list.
 
 Nothing needed reconfiguring after the renumber: the Shellys and the ESP32 are on
-TwitchWiFi, which does not move, and `shelly.py` addresses units by `.local` name
+VanHotspot, which does not move, and `shelly.py` addresses units by `.local` name
 rather than IP.
 
 ### Gotcha: NetworkManager does not roam back
@@ -669,7 +673,7 @@ Priority is only evaluated when NetworkManager picks a network — at boot, or
 after a disconnect. It will **not** leave a working connection when a
 higher-priority network reappears.
 
-So a Starlink outage drops the Pi to OHeck, and the Pi stays there after
+So a Starlink outage drops the Pi to HomeNet, and the Pi stays there after
 Starlink returns. The Shellys _do_ return on their own, so the two end up
 split, with the dashboard loading fine but circuits showing unreachable.
 
@@ -702,14 +706,14 @@ sudo nmcli connection up starlink
 ### Diagnosing a split
 
 ```bash
-ip -4 addr show wlan1 | grep inet     # 192.168.4.x = Starlink, 192.168.1.x = OHeck
-ip -4 addr show wlan0 | grep inet     # should always show 10.42.0.1 (TwitchWiFi AP)
+ip -4 addr show wlan1 | grep inet     # 192.168.4.x = Starlink, 192.168.1.x = HomeNet
+ip -4 addr show wlan0 | grep inet     # should always show 10.42.0.1 (VanHotspot AP)
 iwconfig wlan1 | grep ESSID
 getent hosts shelly1g4-d885acf36a28.local   # should print 10.42.0.215 from /etc/hosts
 grep -A6 "known local devices" /etc/hosts   # the pinned Shelly + fridge names
 ```
 
-The Shellys are on TwitchWiFi, the Pi's own hotspot, so an uplink split does **not**
+The Shellys are on VanHotspot, the Pi's own hotspot, so an uplink split does **not**
 move them. If circuits show unreachable, check in this order: is the `/etc/hosts` block
 present (`70-hotspot-nat` rewrites it whenever wlan0 or eth0 comes up, and it went
 missing after reboots before that script existed), does `ping 10.42.0.215` answer, and
@@ -730,7 +734,7 @@ timeout.) The frontend polls each endpoint independently, so only the Shelly car
 Sweep the current uplink subnet without nmap (which is not installed):
 
 ```bash
-# TwitchWiFi (Shellys live here)
+# VanHotspot (Shellys live here)
 for i in $(seq 1 254); do (ping -c 1 -W 1 10.42.0.$i >/dev/null 2>&1 &) ; done
 sleep 5; ip neigh | grep -v FAILED
 
@@ -757,7 +761,7 @@ gone). If it ever shows as `van-pi-2` again, a stale node of that name exists at
 [login.tailscale.com/admin/machines](https://login.tailscale.com/admin/machines).
 
 Do not pin `van-pi.local` in the Mac's `/etc/hosts` — the Pi's LAN IP changes
-between Starlink (192.168.4.x) and OHeck (192.168.1.x), and a stale entry
+between Starlink (192.168.4.x) and HomeNet (192.168.1.x), and a stale entry
 silently breaks SSH.
 
 ### Power management
@@ -767,7 +771,7 @@ persistently per-connection in NetworkManager:
 
 ```bash
 sudo nmcli connection modify starlink-wlan1 802-11-wireless.powersave 2
-sudo nmcli connection modify oheck-wlan1 802-11-wireless.powersave 2
+sudo nmcli connection modify homenet-wlan1 802-11-wireless.powersave 2
 ```
 
 Note the syntax is `<setting>.<property>` — `802-11-wireless.powersave`, with a
@@ -785,7 +789,7 @@ symptoms looked like DNS and were not.
 
 | Measurement                     | Value                    | Healthy would be |
 | ------------------------------- | ------------------------ | ---------------- |
-| Pi signal (OHeck, ch 7, 2.4GHz) | `-65 dBm`, quality 45/70 | above `-60 dBm`  |
+| Pi signal (HomeNet, ch 7, 2.4GHz) | `-65 dBm`, quality 45/70 | above `-60 dBm`  |
 | Retries (`/proc/net/wireless`)  | 111                      | low tens         |
 | Mac → router                    | 0% loss, 3-8ms           | same             |
 | Mac → Pi                        | **80% loss**, 10-634ms   | 0%, <10ms        |
@@ -794,14 +798,14 @@ symptoms looked like DNS and were not.
 
 _(Note: these stats were from the Pi's onboard radio before the USB dongle was
 added. wlan1 now handles the uplink. The onboard radio on wlan0 runs the
-TwitchWiFi AP and is not a client.)_
+VanHotspot AP and is not a client.)_
 
 Zero interface errors with heavy packet loss means the hardware and driver are
 fine. It is purely RF: the signal is too weak to sustain a reliable link.
 
-**The 5GHz clue.** The Mac was associated to OHeck on channel 48 (5GHz) with a
-perfect link. The Pi could not see OHeck's 5GHz radio _at all_ — a rescan
-returned only `OHeck 55 ch 7 2442 MHz`. 5GHz has shorter range than 2.4GHz, so
+**The 5GHz clue.** The Mac was associated to HomeNet on channel 48 (5GHz) with a
+perfect link. The Pi could not see HomeNet's 5GHz radio _at all_ — a rescan
+returned only `HomeNet 55 ch 7 2442 MHz`. 5GHz has shorter range than 2.4GHz, so
 "can't see the 5GHz SSID that other devices are using fine" is a direct
 distance signal, not a config problem.
 
@@ -820,7 +824,7 @@ ssh ... 'ip -s link show wlan1'    # errors/dropped — should be 0
 **Nothing in software fixes this.** Powersave was already disabled, priorities
 were correct, the dispatcher was installed. The van had simply moved further
 from the house router than it used to sit. Starlink measured signal 94 when it
-was on, versus OHeck's 54 — which is why everything worked well before and
+was on, versus HomeNet's 54 — which is why everything worked well before and
 degrades now.
 
 ### USB WiFi dongle — evaluated, worth it for two reasons
@@ -833,7 +837,7 @@ A USB adapter with an external antenna helps in two distinct ways:
 1. **Range.** A real antenna on a marginal link is the difference between
    `-65 dBm` and something workable. This is the fix for the problem above.
 2. **Simultaneous AP + client.** A second radio means the Pi can stay joined
-   to Starlink/OHeck _and_ run its own access point at the same time, so the
+   to Starlink/HomeNet _and_ run its own access point at the same time, so the
    dashboard is reachable from a phone with no upstream network at all —
    parked in the woods, Starlink stowed. The onboard radio alone cannot do
    both reliably; sharing one radio between AP and client modes is possible
@@ -849,7 +853,7 @@ A USB adapter with an external antenna helps in two distinct ways:
   relocated. This is the entire point.
 - **AP mode support** — verify with `iw list | grep -A10 "Supported interface
 modes"` after plugging in; look for `AP` in the list.
-- **Dual band.** 5GHz is what the Mac is already using successfully on OHeck.
+- **Dual band.** 5GHz is what the Mac is already using successfully on HomeNet.
 
 Known-good in the Pi community: Alfa AWUS036ACM (MT7612U, detachable antenna,
 in-tree driver). Panda Wireless PAU0D is the same chipset, cheaper, fixed
@@ -868,17 +872,17 @@ explicitly to `wlan1` via `ifname` at creation time, so they can't compete
 with `wlan0`'s existing profiles for the same SSID.
 
 ```bash
-sudo nmcli connection add type wifi con-name starlink-wlan1 ifname wlan1 ssid "Sir Salettelot"
+sudo nmcli connection add type wifi con-name starlink-wlan1 ifname wlan1 ssid "CampWiFi"
 sudo nmcli connection modify starlink-wlan1 wifi-sec.key-mgmt wpa-psk
 sudo nmcli connection modify starlink-wlan1 wifi-sec.psk "<password>"
 sudo nmcli connection modify starlink-wlan1 connection.autoconnect-priority 100
 sudo nmcli connection modify starlink-wlan1 802-11-wireless.powersave 2
 
-sudo nmcli connection add type wifi con-name oheck-wlan1 ifname wlan1 ssid "OHeck"
-sudo nmcli connection modify oheck-wlan1 wifi-sec.key-mgmt wpa-psk
-sudo nmcli connection modify oheck-wlan1 wifi-sec.psk "<password>"
-sudo nmcli connection modify oheck-wlan1 connection.autoconnect-priority 50
-sudo nmcli connection modify oheck-wlan1 802-11-wireless.powersave 2
+sudo nmcli connection add type wifi con-name homenet-wlan1 ifname wlan1 ssid "HomeNet"
+sudo nmcli connection modify homenet-wlan1 wifi-sec.key-mgmt wpa-psk
+sudo nmcli connection modify homenet-wlan1 wifi-sec.psk "<password>"
+sudo nmcli connection modify homenet-wlan1 connection.autoconnect-priority 50
+sudo nmcli connection modify homenet-wlan1 802-11-wireless.powersave 2
 
 sudo nmcli connection up starlink-wlan1
 ```
@@ -888,42 +892,42 @@ Starlink is up; `nmcli -f NAME,DEVICE,AUTOCONNECT-PRIORITY connection show`
 should list both `-wlan1` profiles with the right priorities.
 
 **wlan0 is now the dedicated AP, not a client.** The `90-prefer-starlink`
-dispatcher only reasoned about `wlan0`. Now that `wlan0` is the TwitchWiFi AP,
+dispatcher only reasoned about `wlan0`. Now that `wlan0` is the VanHotspot AP,
 that logic was irrelevant for `wlan0` — it never switched away from the
 hotspot, and since `wlan0` isn't the uplink client anymore either, the script
 never fired at all: confirmed live 2026-08-31, Starlink visible at full
-signal, `wlan1` sitting on `oheck-wlan1` regardless, zero log lines.
+signal, `wlan1` sitting on `homenet-wlan1` regardless, zero log lines.
 
 **Fixed 2026-08-31:** `scripts/90-prefer-starlink` rewritten to watch `wlan1`
 events and switch to the `starlink-wlan1` profile instead of `starlink`.
 Deployed and verified: manually firing the dispatcher moved `wlan1` from
-`oheck-wlan1` to `starlink-wlan1`, and `/starlink/` immediately went
+`homenet-wlan1` to `starlink-wlan1`, and `/starlink/` immediately went
 `reachable: true` with real telemetry.
 
 ### Local AP, 2026-08-28 — `wlan0` is not a client anymore
 
 Split by radio, not by feature: `wlan1` (external antenna, better range) does
-all internet uplink — Starlink primary, OHeck fallback, exactly as set up
+all internet uplink — Starlink primary, HomeNet fallback, exactly as set up
 above. `wlan0` (onboard, weaker antenna) stopped being a client entirely and
 now runs as a plain local access point — connect straight to the Pi with zero
 upstream network required.
 
-**SSID:** `TwitchWiFi` · **Password:** see Pi's `frontend/.env` · confirmed live via
-`nmcli -s connection show TwitchWiFi`, not assumed from what was typed.
+**SSID:** `VanHotspot` · **Password:** see Pi's `frontend/.env` · confirmed live via
+`nmcli -s connection show VanHotspot`, not assumed from what was typed.
 
 ```bash
 sudo nmcli connection modify starlink connection.autoconnect no
-sudo nmcli connection modify netplan-wlan0-OHeck connection.autoconnect no
-sudo nmcli device wifi hotspot ifname wlan0 ssid "TwitchWiFi" password "<password>"
+sudo nmcli connection modify netplan-wlan0-HomeNet connection.autoconnect no
+sudo nmcli device wifi hotspot ifname wlan0 ssid "VanHotspot" password "<password>"
 ```
 
 Autoconnect disabled rather than deleted on the old `wlan0` client profiles
-(`starlink`, `netplan-wlan0-OHeck`) — reversible if `wlan0` is ever needed as
+(`starlink`, `netplan-wlan0-HomeNet`) — reversible if `wlan0` is ever needed as
 a client again, but won't compete with the hotspot for the radio.
 NetworkManager's built-in hotspot (`10.42.0.1/24`, with its own DHCP and dnsmasq) was
 enough for this; no separate `hostapd`/`dnsmasq` install is needed.
 
-**Internet sharing is live, since 2026-09-01.** Phones and iPads on TwitchWiFi reach
+**Internet sharing is live, since 2026-09-01.** Phones and iPads on VanHotspot reach
 the internet through whatever `wlan1` is joined to. `scripts/70-hotspot-nat` (a
 NetworkManager dispatcher script) turns on `ip_forward` and installs MASQUERADE and
 FORWARD rules for 10.42.0.0/24 and 10.55.0.0/24 whenever wlan0 or eth0 comes up, since
@@ -935,15 +939,15 @@ used to say the hotspot had no internet route "by design"; that stopped being tr
 
 Details worth knowing:
 
-- **DNS for hotspot clients** is forwarded to `192.168.1.1` (OHeck's router) by
+- **DNS for hotspot clients** is forwarded to `192.168.1.1` (HomeNet's router) by
   `upstream-dns.conf`. How that behaves while the uplink is Starlink has not been
   verified.
-- **`van-pi.local` resolves on TwitchWiFi** through static records in
+- **`van-pi.local` resolves on VanHotspot** through static records in
   `/etc/NetworkManager/dnsmasq-shared.d/` (NM's dnsmasq otherwise answers NXDOMAIN for
   `.local`).
 - **eth0 is a wired rescue port** at 10.55.0.1/24 (`scripts/setup-eth0-rescue.md`),
   NAT'd the same way.
-- **Rebuild trap:** the Shellys and the ESP32 store the TwitchWiFi SSID and password. A
+- **Rebuild trap:** the Shellys and the ESP32 store the VanHotspot SSID and password. A
   rebuilt hotspot must reuse them or every device must be re-provisioned by hand.
 - Captive portals on a public uplink are not solved; expect one click-through per
   network.
@@ -991,15 +995,15 @@ Details worth knowing:
   and confirmed pulling real data through the full pipeline, not just off the
   ESP32 directly.
 
-  **Known gap, not yet fixed:** the ESP32 is single-homed to OHeck
+  **Known gap, not yet fixed:** the ESP32 is single-homed to HomeNet
   (`secrets.yaml`, no fallback network), while the Pi's `prefer-starlink`
   dispatcher actively tries to keep it on Starlink — its normal, preferred
   state. The two will usually be on different networks, at which point mDNS
   resolution fails and the fridge card goes `reachable: false` — correctly,
-  but not usefully. Pi was manually switched to OHeck to confirm the pipeline
+  but not usefully. Pi was manually switched to HomeNet to confirm the pipeline
   works end-to-end; it is not on its default network right now. Real fix is
   giving the ESP32 a second WiFi network to fall back to, mirroring how the
-  Pi itself handles Starlink-primary/OHeck-fallback. Not done.
+  Pi itself handles Starlink-primary/HomeNet-fallback. Not done.
 
   Also unresolved: individual fields occasionally miss a single 5s poll cycle
   (e.g. `power_source` or `door_open` briefly null, self-correcting next
@@ -1022,19 +1026,19 @@ Details worth knowing:
   **Fixed 2026-08-27, later same day: WiFi priority.** ESPHome's
   `wifi_component` supports an explicit per-network `priority:` (`-128..127`,
   default `0`, higher tried first — checked the source, not list order as
-  first assumed). Starlink was given `priority: 1` over OHeck's default `0`,
+  first assumed). Starlink was given `priority: 1` over HomeNet's default `0`,
   and a 5-minute watchdog rebooted the board if it wasn't on Starlink, to try
   to keep it on whichever WAN network the Pi's `wlan1` uplink was using.
 
-  **Superseded 2026-08-31: joined TwitchWiFi instead of chasing wlan1.** The
+  **Superseded 2026-08-31: joined VanHotspot instead of chasing wlan1.** The
   real fix wasn't a better priority/watchdog scheme — it was not needing one.
-  `wlan0`/TwitchWiFi is the Pi's own always-on hotspot (10.42.0.1), the same
-  network the Shellys are already on. The ESP32 now joins TwitchWiFi as its
+  `wlan0`/VanHotspot is the Pi's own always-on hotspot (10.42.0.1), the same
+  network the Shellys are already on. The ESP32 now joins VanHotspot as its
   primary network (`priority: 1`), with Starlink kept as a lower-priority
-  fallback for flashing/testing away from the van. Since TwitchWiFi is up any
+  fallback for flashing/testing away from the van. Since VanHotspot is up any
   time the Pi is powered, regardless of which WAN network `wlan1` is on, mDNS
   resolution between the Pi and the ESP32 no longer depends on both boards
-  picking the same uplink — the 5-min reboot watchdog and OHeck fallback
+  picking the same uplink — the 5-min reboot watchdog and HomeNet fallback
   network were removed as no longer needed. Secrets renamed
   `twitchwifi_ssid`/`twitchwifi_password` in `secrets.yaml` (gitignored).
 
@@ -1092,7 +1096,7 @@ ecoflow_ble.py`, `/ecoflow/`, `EcoflowCard.tsx`.
   - Status polls back off 5s → 10 → 20 → 40 → 60 while unreachable, resetting
     on first success, and only the first failure logs at warning. An
     unreachable dish is routine here rather than exceptional — the Pi sits on
-    OHeck for days at a time — and at a flat 5s it wrote ~17k warnings a day
+    HomeNet for days at a time — and at a flat 5s it wrote ~17k warnings a day
     into journald on an SD card. Since 2026-11-18 `POST /starlink/recheck` asks
     the dish immediately and wakes the loop, so tapping the offline tile
     does not have to wait out a 60s backoff. The fridge poll backs off the same
@@ -1100,7 +1104,7 @@ ecoflow_ble.py`, `/ecoflow/`, `EcoflowCard.tsx`.
     both recover by themselves. Not yet run on the Pi.
   - `reachable` and `online` are deliberately separate. A stowed dish answers
     the API fine, and "searching for satellites" is a different problem from
-    "unplugged". Note that when the Pi falls back to OHeck, it is off
+    "unplugged". Note that when the Pi falls back to HomeNet, it is off
     Starlink's LAN entirely, so `reachable` goes false regardless of whether
     Starlink is actually up.
   - Field names shift across firmware, so both calls merge the returned dicts
@@ -1126,7 +1130,7 @@ ecoflow_ble.py`, `/ecoflow/`, `EcoflowCard.tsx`.
 - **Many API calls per poll cycle** — `fetchAll` hits battery, mppt, shore, orion, shelly, system, mode/current, ecoflow, starlink and dometic separately every 5s. A `/snapshot` endpoint was considered and **rejected after measuring**: six of the seven return in ~3ms, so collapsing them saves ~18ms of round trips, while a single blocking call would make the one slow endpoint (shelly) stall the whole dashboard. ~~`Promise.allSettled` currently isolates it.~~ **Corrected 2026-10-19:** that isolated *failures*, not *latency*. The store only updated after ALL endpoints settled, so every card refreshed at the pace of the slowest call: measured on the Pi, `GET /shelly/` took 1-3s (two Shellys unreachable) while the other eleven answered in ~3ms, and the battery card sat blank for 3.15s. Isolation now comes from polling each endpoint independently (battery card: 147ms). The decision to reject `/snapshot` stands, and is stronger for it. Revisit only if the fast endpoints stop being fast. Starlink is the second genuinely slow one — a gRPC call that can take up to 10s when the dish is unreachable — which reinforces the original decision rather than changing it.
 - **Mode persistence** — done. Persisted to `backend/mode.json`, written atomically. Note this saves the _selection_ only; actually applying a mode (camera intervals, Shelly schedules) is still unimplemented.
 - **Shelly latency is ~200ms and variable, and that is the floor.** The reachable
-  units are on TwitchWiFi (the Pi's own 2.4GHz hotspot via the onboard radio).
+  units are on VanHotspot (the Pi's own 2.4GHz hotspot via the onboard radio).
   Signal is strong at close range, so this is normal 2.4GHz congestion. Names resolve
   instantly from `/etc/hosts`; there is no mDNS cost. Consecutive identical requests
   have measured 156ms to 795ms.

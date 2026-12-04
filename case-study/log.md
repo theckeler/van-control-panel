@@ -1,6 +1,6 @@
 # Log
 
-**Last updated:** 2026-12-01
+**Last updated:** 2026-12-04
 
 One entry per working session, newest last. Held while work is in progress and finalised at PR time.
 
@@ -138,6 +138,23 @@ One entry per working session, newest last. Held while work is in progress and f
 
 **Next:** Todd decides on the idle-drain work (a nightly drain readout from data already logged, applying a mode to the Shellys, the fridge setpoint).
 
+## 2026-11-27: Publishing clearance and WiFi names
+
+**Asked for:** record Todd's publishing OK and take the real WiFi names out of the docs before the portfolio case study goes live.
+
+**Done**
+- Recorded the clearance in `case-study/README.md`.
+- Replaced three network names with placeholders in the Markdown docs and added a note to the four main runbooks. Fast-forwarded local `main` to `origin/main` first.
+
+**Found**
+- The real names are still in the backend, Pi scripts and ESP32 config, and in git history. The repo is public.
+- No literal WiFi or app passwords matched in the current Markdown docs (pattern search, not a full secret scan).
+
+**Not checked**
+- Git history for secrets. Nothing ran on the Pi.
+
+**Next:** Todd decides about the names in code and history. Changes are uncommitted.
+
 ## 2026-11-27: Session 6, the whole tile is the button
 
 **Asked for:** after PR #34, help booting the Pi and testing it. Then, from the demo: "For the Shelly and maybe the other components when offline the button can be the whole button not just the small button inside a div", and next, "go into a loading state until it connects or fails say 3 tries and fail?"
@@ -239,3 +256,55 @@ One entry per working session, newest last. Held while work is in progress and f
 
 **Next:** merge (Todd), deploy to the Pi and run the live checks, including the hotspot switch from a phone that is not on the hotspot.
 
+## 2026-12-02: Session 10, PR #37 merged and a handoff
+
+**Asked for:** "Move this to a new chat adjust docs and setup handoff".
+
+**Done**
+- PR #37 (light and dark) is merged. All 3 of its checks passed, so the contrast check has now had its first pull request run.
+- While Auto-fix watched the PR, the one new comment relayed was Vercel's deploy notice. Nothing changed for it.
+- Wrote this entry and saved notes in Claude's project memory, so a new chat finds the handoff.
+
+**Found**
+- The main checkout (`~/websites/van-control-panel`) still holds uncommitted work dated 2026-11-27 in 12 files: Todd's publishing clearance for the portfolio case study, that day's log entry and decisions, and placeholder WiFi names in the docs. None of it is on GitHub. So `case-study/README.md` there still says nothing is cleared, and that day's entry says the real names are in a public repo.
+- The same checkout was 7 commits behind GitHub's `main`. A test merge of the uncommitted files onto it conflicts in `docs/CLAUDE.md`, `docs/ARCHITECTURE.md`, `case-study/decisions.md` and `case-study/log.md`.
+- The "start every session by reading the latest log entry" step missed it: this chat worked in a worktree, where another folder's uncommitted entry cannot be seen. It turned up only when the main checkout was inspected for this handoff.
+
+**Not checked**
+- Whether the Pi picked up the merge. Nothing on the Pi was touched.
+- Dark mode on a real iPhone, or with a screen reader.
+
+**Next**
+1. Todd checks that the Pi is on commit `8a72957`, then runs the live checks: Appearance and Auto on the iPhone, the Home Screen app, and the hotspot switch from a phone that is not on the hotspot.
+2. Bring the 2026-11-27 work from the main checkout onto current `main` without losing it. Needs Todd's OK first.
+3. Confirm `VICTRON_MAC`, `BMS_MAC` and `ECOFLOW_MAC` are set in the Pi's `backend/.env`.
+4. Waiting on Todd: the decision rows still Proposed; the idle-drain work (Session 5); the power goal; 4 docs over 30 days old (`docs/powerswitch-control-input.md` and the three rubber-duck reviews).
+5. Smaller: `van-ui-dev` skill lists removed components; "Hotspot" and "Ethernet" clip at 320px; README screenshots are out of date; `backend/.env.example` needs an `ECOFLOW_MAC=` line; `DEST_HOST` in `~/.van-backup.conf` before reinstalling the backup script; `dometic_mac` in `esp32-dometic/secrets.yaml` before the next ESP32 flash.
+
+## 2026-12-04: Session 11, the 11-27 work brought onto main
+
+**Asked for:** in a new chat, to pick up the handoff, then "Bring over 11-27 work", and of the merged copy, that it should be merged.
+
+**Done**
+- Carried the Session 10 entry over from the old worktree, where it was uncommitted.
+- Merged the 12 uncommitted files from the main checkout onto current `main` with a three-way merge. The main checkout was only read.
+- Resolved the conflicts in 4 files by keeping both sides, and dated the changed docs.
+- Added this entry and 2 decision rows.
+
+**Found**
+- 7 of the 12 files had not changed on `main` since the 11-27 work. The conflicts were date lines, the placeholder note, and entries added on both sides.
+- The log and decisions files held exactly the lines from `main` plus the 11-27 additions, apart from date lines.
+- The real WiFi names are still in 3 backend files, 3 Pi scripts and the ESP32 config, and in git history. The repo is public.
+- This change touches only `case-study/`, `docs/` and one Markdown file in `scripts/`, so merging it starts no deploy.
+
+**Not checked**
+- The content of the dated docs, beyond the 11-27 changes. A new date here does not mean a review.
+- `backend/.env.example` (unreadable from this session) and images, for WiFi names.
+- Anything on the Pi.
+
+**Next**
+1. Todd pushes the branch and merges the pull request.
+2. After the merge, deal with the main checkout: its uncommitted files will be duplicates, and discarding them needs Todd's OK. The old worktrees can go then too.
+3. Todd decides about the WiFi names in code and history.
+4. Items 1 and 3 to 5 of Session 10's list are still open.
+5. Possible playbook lesson, not yet added: a start-of-session check should also look for uncommitted work in the main checkout.

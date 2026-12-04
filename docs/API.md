@@ -1,7 +1,7 @@
 # API Reference — Van Control Panel
 
 
-**Last updated:** 2026-11-27
+**Last updated:** 2026-12-04
 Base URL (local): `http://van-pi.local/api`
 Base URL (Tailscale): `http://van-pi.<tailnet>.ts.net/api`
 
@@ -138,7 +138,7 @@ Aggregated overview with real math from BMS + MPPT.
   "daily_yield_wh": 150.0,
   "bms_connected": true,
   "mppt_connected": true,
-  "ssid": "Sir Salettelot",
+  "ssid": "CampWiFi",
   "band": "5GHz",
   "wifi_signal_dbm": -53,
   "wifi_ip": "192.168.4.54",
@@ -168,13 +168,13 @@ Uplink (`wlan1`) association detail: SSID, band, signal, bitrate, TX retries, IP
 Known NetworkManager WiFi profiles and which one is currently active on `wlan1`.
 
 ### `POST /system/wifi/switch/{name}`
-Bring up a known profile by name (e.g. switching from Starlink to OHeck manually). Pauses the `90-prefer-starlink` dispatcher for 30 minutes so the manual choice isn't immediately reverted.
+Bring up a known profile by name (e.g. switching from Starlink to HomeNet manually). Pauses the `90-prefer-starlink` dispatcher for 30 minutes so the manual choice isn't immediately reverted.
 
 ### `GET /system/wifi/hotspot`
-TwitchWiFi (`wlan0`) hotspot status — active state and broadcast SSID.
+VanHotspot (`wlan0`) hotspot status — active state and broadcast SSID.
 
 ### `POST /system/wifi/hotspot/{state}`
-`{state}` is `on` or `off`. Turning it off drops any client currently connected over TwitchWiFi, including a phone viewing the dashboard that way.
+`{state}` is `on` or `off`. Turning it off drops any client currently connected over VanHotspot, including a phone viewing the dashboard that way.
 
 ### `GET /system/events`
 Query params: `hours` (default 168), `kind`, `limit` (default 500). Every state change — toggles, mode changes, reboots, BMS release/reconnect — written from each mutation path.
@@ -412,16 +412,16 @@ async rescan request plus a short wait keeps the whole call under that.
 
 ```json
 [
-  { "ssid": "Sir Salettelot", "bssid": "AA:BB:CC:00:00:01", "band": "2.4GHz", "signal": 97, "security": "WPA2" },
-  { "ssid": "OHeck",          "bssid": "...", "band": "5GHz", "signal": 61, "security": "WPA2" }
+  { "ssid": "CampWiFi", "bssid": "AA:BB:CC:00:00:01", "band": "2.4GHz", "signal": 97, "security": "WPA2" },
+  { "ssid": "HomeNet",          "bssid": "...", "band": "5GHz", "signal": 61, "security": "WPA2" }
 ]
 ```
 
 Sorted by signal descending. Hidden networks (`--` SSID) and the Pi's own
-TwitchWiFi hotspot (visible to `wlan1` since both radios share one box) are
+VanHotspot hotspot (visible to `wlan1` since both radios share one box) are
 excluded. The same SSID broadcasting on two bands is kept as two separate
 entries (not deduplicated away) — `bssid` lets the caller target a specific
-band on connect, which matters for networks like OHeck that broadcast both.
+band on connect, which matters for networks like HomeNet that broadcast both.
 
 ### `POST /system/wifi/connect`
 Connect `wlan1` to a new network, creating an nmcli profile for it.
@@ -446,7 +446,7 @@ Writes an override file (`/tmp/prefer-starlink.override`) to pause the
 isn't immediately undone.
 
 The created/updated profile gets `connection.autoconnect-priority=75` —
-below Starlink (100), above the fixed OHeck fallback (50). This is the
+below Starlink (100), above the fixed HomeNet fallback (50). This is the
 actual mechanism behind "reconnect somewhere already visited": there's no
 separate history list, just NetworkManager's own priority-ordered
 autoconnect picking this profile back up if it's ever in range again while

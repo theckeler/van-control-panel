@@ -1,19 +1,19 @@
 # ESP32-S3 → Dometic CFX5 BLE Bridge — Setup Guide
 
 
-**Last updated:** 2026-11-24
+**Last updated:** 2026-12-04
 **Goal:** Get an ESP32-S3 talking to the Dometic CFX5 over BLE (bypassing the
 Pi's BlueZ stack, which can't hold a stable connection to it), publishing
 fridge state to `van-api` over WiFi like every other device.
 
-**Current status (2026-10-19): live.** The bridge is on TwitchWiFi at a fixed address (10.42.0.37), the Pi reads it as `dometic-bridge.local` (pinned in `/etc/hosts`), and the fridge card shows real readings. Reading only; writing a set point is not wired up. The history below is kept because the two protocol blockers explain choices in the YAML.
+**Current status (2026-10-19): live.** The bridge is on VanHotspot at a fixed address (10.42.0.37), the Pi reads it as `dometic-bridge.local` (pinned in `/etc/hosts`), and the fridge card shows real readings. Reading only; writing a set point is not wired up. The history below is kept because the two protocol blockers explain choices in the YAML.
 
 **Status (2026-08-27):** The BLE layer works — the ESP32 connects to the
 fridge reliably and enumerates its GATT tree, which the Pi never managed. Two
 blockers were found above that layer and both are now understood. See
 `rubber-duck-review-2026-08-27.md` for the full investigation.
 
-**Update 2026-08-31:** Moved to TwitchWiFi (see network section above) and
+**Update 2026-08-31:** Moved to VanHotspot (see network section above) and
 reflashed. **Reflashing drops the BLE bond** (it lives in the ESP32's NVS) —
 confirmed live: after the flash the board was reachable over WiFi and
 answering HTTP, but every fridge field stayed null/empty except the
@@ -112,14 +112,14 @@ Note the device path that shows up (e.g. `/dev/tty.usbmodem14201`).
 `secrets.yaml`, which is gitignored. Create it alongside the YAML:
 
 ```yaml
-twitchwifi_ssid: "TwitchWiFi"
+twitchwifi_ssid: "VanHotspot"
 twitchwifi_password: "YOUR_PASSWORD"
 starlink_ssid: "YOUR_STARLINK_SSID"
 starlink_password: "YOUR_STARLINK_PASSWORD"
 fallback_ap_password: "something-long"
 ```
 
-The board joins `TwitchWiFi` \u2014 the Pi's own always-on hotspot AP (`wlan0`,
+The board joins `VanHotspot` \u2014 the Pi's own always-on hotspot AP (`wlan0`,
 10.42.0.1), same as the Shellys \u2014 as its primary network, with Starlink kept
 as a lower-priority fallback for flashing/testing away from the van.
 

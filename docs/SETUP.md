@@ -1,7 +1,11 @@
 # Rebuilding the Pi from scratch
 
 
-**Last updated:** 2026-11-24
+**Last updated:** 2026-12-04
+
+> WiFi names here are placeholders (`CampWiFi`, `HomeNet`, `VanHotspot`). Use the real profile names from the Pi.
+> The hotspot profile name must match `HOTSPOT_CONNECTION` in `backend/app/services/network.py`.
+
 Recovery checklist for a dead SD card or a fresh Pi. Written as an ordered
 walkthrough rather than a script, because several steps need a token, a
 password, or a decision that cannot be committed to the repo.
@@ -23,7 +27,7 @@ manual trust step), 10 (GitHub Actions runner) still need you directly — the
 script prints exactly which ones and why when it finishes.
 
 **The script does not cover the van's network topology.** It installs the
-`90-prefer-starlink` dispatcher and nginx, but not the TwitchWiFi hotspot, the NAT
+`90-prefer-starlink` dispatcher and nginx, but not the VanHotspot hotspot, the NAT
 and `/etc/hosts` dispatcher (`70-hotspot-nat`), the fixed DHCP addresses for the
 Shellys, the eth0 rescue port, or the USB backup drive. Without them the Pi comes
 up and the dashboard loads, but the Shellys and the fridge bridge cannot be
@@ -39,11 +43,11 @@ Budget about an hour, most of it waiting on installs.
 - The `backend/.env` values. A copy lives on the Mac at
   `~/websites/van-control-panel/backend/.env`, and the Victron key can be
   re-read from VictronConnect → the SmartSolar → Product info if that is lost.
-- WiFi passwords for `Sir Salettelot` (Starlink) and `OHeck`.
-- The **TwitchWiFi SSID and password** the van already uses. Reuse them exactly:
+- WiFi passwords for `CampWiFi` (Starlink) and `HomeNet`.
+- The **VanHotspot SSID and password** the van already uses. Reuse them exactly:
   the Shellys and the ESP32 fridge bridge store them and will not rejoin a hotspot
   with a different name or password. On a still-working Pi:
-  `sudo nmcli -s -g 802-11-wireless-security.psk connection show TwitchWiFi`.
+  `sudo nmcli -s -g 802-11-wireless-security.psk connection show VanHotspot`.
 - A Tailscale login.
 - A GitHub personal access token, only if re-registering the Actions runner.
 - The most recent `van_power-*.db.gz` from `~/van-backups` on the Mac, if you
@@ -63,19 +67,19 @@ Budget about an hour, most of it waiting on installs.
 
 ---
 
-**Do every download-heavy step on OHeck, not Starlink, then switch over at the
+**Do every download-heavy step on HomeNet, not Starlink, then switch over at the
 end (step 3 covers Starlink; only make it primary once the heavy installs are
 done).** Learned the hard way on the 2026-08-28 rebuild: Starlink had real,
 measured signal obstruction that turned Tailscale's ~36MB package into a
 20+ minute ordeal — the second attempt only failed at all because the first
 one's `apt-get` never exited cleanly after a mid-download TLS drop (see the
-dpkg lock gotcha below). OHeck did the same install in under a minute. Steps
+dpkg lock gotcha below). HomeNet did the same install in under a minute. Steps
 2 (Node), 4 (Tailscale), and 5 (`npm install`) are the heavy ones.
 
 ## 1. Flash the OS
 
 Raspberry Pi Imager, 64-bit Raspberry Pi OS. In the imager's advanced options
-set hostname `van-pi`, username `todd`, enable SSH, and add the OHeck WiFi
+set hostname `van-pi`, username `todd`, enable SSH, and add the HomeNet WiFi
 credentials. Starlink gets configured properly in step 3.
 
 Boot it, then:
@@ -139,7 +143,7 @@ sudo apt install -y nodejs
 node --version   # expect v20.x
 ```
 
-## 3. WiFi: Starlink preferred, OHeck fallback
+## 3. WiFi: Starlink preferred, HomeNet fallback
 
 `<starlink-pass>` below is a placeholder to replace with the real password —
 copy-pasting it literally breaks the command two ways at once: `nmcli` sees a
@@ -154,18 +158,18 @@ it first:
 
 ```bash
 sudo nmcli connection delete starlink   # only if one already exists
-sudo nmcli device wifi connect "Sir Salettelot" password "<starlink-pass>" name starlink
+sudo nmcli device wifi connect "CampWiFi" password "<starlink-pass>" name starlink
 sudo nmcli connection modify starlink connection.autoconnect-priority 100
 sudo nmcli connection modify starlink 802-11-wireless.powersave 2
 ```
 
-Then whatever the OHeck profile ended up called (the imager creates it via
-netplan, so expect `netplan-wlan0-OHeck`):
+Then whatever the HomeNet profile ended up called (the imager creates it via
+netplan, so expect `netplan-wlan0-HomeNet`):
 
 ```bash
 nmcli -f NAME,TYPE connection show
-sudo nmcli connection modify <oheck-profile> connection.autoconnect-priority 50
-sudo nmcli connection modify <oheck-profile> 802-11-wireless.powersave 2
+sudo nmcli connection modify <homenet-profile> connection.autoconnect-priority 50
+sudo nmcli connection modify <homenet-profile> 802-11-wireless.powersave 2
 ```
 
 Verify (note: on initial setup with no USB dongle, wlan0 is still the client;
@@ -511,11 +515,11 @@ during development.
 **A push to `backend/**`restarts`van-api` on the live van. There is no
 staging environment.\*\*
 
-## 11. TwitchWiFi: fix van-pi.local DNS
+## 11. VanHotspot: fix van-pi.local DNS
 
 By default, dnsmasq (NM's hotspot DNS server) returns NXDOMAIN for `.local`
 queries — it treats `.local` as a special mDNS domain and refuses to answer
-it even with a static `address=` directive. This means clients on TwitchWiFi
+it even with a static `address=` directive. This means clients on VanHotspot
 can't reach the dashboard by hostname.
 
 Fix: add a static address record that loads on dnsmasq startup, not reload:
@@ -530,7 +534,7 @@ Then bounce the hotspot so dnsmasq restarts and reads the new file
 (SIGHUP only clears the cache; conf-dir files are only parsed at startup):
 
 ```bash
-sudo nmcli connection down TwitchWiFi && sudo nmcli connection up TwitchWiFi
+sudo nmcli connection down VanHotspot && sudo nmcli connection up VanHotspot
 ```
 
 Verify from the Pi:
@@ -555,7 +559,7 @@ q('10.42.0.1','van-pi.local')
 Should print `10.42.0.1`. The conf file persists across reboots; the hotspot
 loads it on every start automatically.
 
-## 12. TwitchWiFi hotspot, NAT, and fixed addresses
+## 12. VanHotspot hotspot, NAT, and fixed addresses
 
 Not covered by `pi-setup.sh`. Do this after the USB WiFi adapter is in (it becomes
 `wlan1`, the uplink; the onboard radio `wlan0` becomes the hotspot). The full
@@ -564,17 +568,17 @@ background, and why each piece exists, is `CLAUDE.md` → Networking and
 
 **The uplink profiles (wlan1).** Bind them to `wlan1` with `ifname` so they cannot
 compete with anything on `wlan0`. The exact commands are in `CLAUDE.md` → Networking,
-"Installed and working". Priorities: Starlink 100, OHeck 50 (networks saved later from
+"Installed and working". Priorities: Starlink 100, HomeNet 50 (networks saved later from
 the dashboard land at 75).
 
-**The hotspot (wlan0).** `network.py` looks the profile up by the name `TwitchWiFi`:
+**The hotspot (wlan0).** `network.py` looks the profile up by the name `VanHotspot`:
 
 ```bash
-sudo nmcli device wifi hotspot ifname wlan0 con-name TwitchWiFi ssid "TwitchWiFi" band bg password "<the same password as before>"
+sudo nmcli device wifi hotspot ifname wlan0 con-name VanHotspot ssid "VanHotspot" band bg password "<the same password as before>"
 # the old wlan0 client profiles must not fight it for the radio:
 sudo nmcli connection modify starlink connection.autoconnect no 2>/dev/null
-sudo nmcli connection modify netplan-wlan0-OHeck connection.autoconnect no 2>/dev/null
-nmcli -f connection.id,connection.autoconnect,802-11-wireless.mode,802-11-wireless.band connection show TwitchWiFi
+sudo nmcli connection modify netplan-wlan0-HomeNet connection.autoconnect no 2>/dev/null
+nmcli -f connection.id,connection.autoconnect,802-11-wireless.mode,802-11-wireless.band connection show VanHotspot
 ```
 
 **The dispatcher scripts.** `70-hotspot-nat` is the important one. Without it the
@@ -603,10 +607,10 @@ dhcp-host=<mac-garage>,10.42.0.215
 dhcp-host=<mac-ps-input-1>,10.42.0.27
 dhcp-host=<mac-ps-input-2>,10.42.0.26
 DHCPEOF
-# DNS for hotspot clients is forwarded to OHeck's router. How this behaves while the
+# DNS for hotspot clients is forwarded to HomeNet's router. How this behaves while the
 # uplink is Starlink has not been verified.
 echo 'server=192.168.1.1' | sudo tee $D/upstream-dns.conf
-sudo nmcli connection down TwitchWiFi && sudo nmcli connection up TwitchWiFi
+sudo nmcli connection down VanHotspot && sudo nmcli connection up VanHotspot
 ```
 
 Those five lines are, in order: the ESP32 fridge bridge, USB Outlets, Garage, PS Input 1

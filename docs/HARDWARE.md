@@ -1,7 +1,7 @@
 # Hardware Reference — Van Control Panel
 
 
-**Last updated:** 2026-11-24
+**Last updated:** 2026-12-04
 ## Vehicle
 
 **2023 Mercedes Sprinter VS30 AWD 144" High Roof** — cargo conversion.
@@ -19,7 +19,7 @@
 | Enclosure | DIN rail mount case | Mounts on HDPE panel DIN rail |
 | WiFi uplink | MediaTek MT7612U USB adapter, external antenna (`wlan1`) | In a USB 3.0 port, driver `mt76x2u`. See "USB devices" below |
 | Backup drive | SanDisk Cruzer USB stick, exFAT, label `VAN-PI-BKUP` | Holds the SD-card image. See "USB devices" below |
-| Fridge bridge | ESP32-S3 running ESPHome | Plugged into a Pi USB port (shows up as an Espressif USB JTAG/serial unit), joins TwitchWiFi. Firmware in `esp32-dometic/` |
+| Fridge bridge | ESP32-S3 running ESPHome | Plugged into a Pi USB port (shows up as an Espressif USB JTAG/serial unit), joins VanHotspot. Firmware in `esp32-dometic/` |
 
 **Power draw:** ~3-5W at load. If it were on the 12V house bank that is ≈ 6-10Ah/day, which is 6-10% of the installed 100Ah battery (under 3% of the planned 300Ah one); today it comes out of the EcoFlow instead (below).
 
@@ -149,7 +149,7 @@ a USB-port path match, since two identical cameras share one ID.
 
 ## Smart Relays (Shelly)
 
-All installed units live on TwitchWiFi (10.42.0.0/24, the Pi's own hotspot
+All installed units live on VanHotspot (10.42.0.0/24, the Pi's own hotspot
 on wlan0) and are addressed by mDNS hostname, not a fixed IP — see
 `backend/app/routers/shelly.py`'s `SHELLY_UNITS`. Scheduling (the "Schedule"
 column below) isn't implemented yet — see `docs/FUTURE-FEATURES.md`; the
@@ -251,7 +251,7 @@ identifier. `CLAUDE.md` holds the authoritative subnet table.
 | Network | Range | Router |
 |---|---|---|
 | Starlink | `192.168.4.0/24` | `192.168.4.1` |
-| OHeck (home) | `192.168.1.0/24` | `192.168.1.1` |
+| HomeNet (home) | `192.168.1.0/24` | `192.168.1.1` |
 
 Uplink addresses are DHCP and `shelly.py` addresses units by `.local` name rather
 than IP, so nothing needed reconfiguring after the renumber. The hotspot side is
@@ -263,8 +263,8 @@ tells you which network a device is on.
 | Device | Notes |
 |---|---|
 | Starlink Mini | Router/gateway on the Starlink network. Dish itself is at `192.168.100.1`, reachable only via a static route — see `starlink-status.md` |
-| Raspberry Pi 4B | Two radios, not one: `wlan1` (USB dongle, external antenna) is the uplink client — Starlink primary, OHeck fallback, DHCP. `wlan0` (onboard) is the dedicated TwitchWiFi hotspot AP, not a client — see `CLAUDE.md`'s Networking section |
-| Shellys | All four on TwitchWiFi (`10.42.0.0/24`), fixed reservations, addressed by pinned `.local` name — see the Smart Relays table above, not this Starlink/OHeck table |
+| Raspberry Pi 4B | Two radios, not one: `wlan1` (USB dongle, external antenna) is the uplink client — Starlink primary, HomeNet fallback, DHCP. `wlan0` (onboard) is the dedicated VanHotspot hotspot AP, not a client — see `CLAUDE.md`'s Networking section |
+| Shellys | All four on VanHotspot (`10.42.0.0/24`), fixed reservations, addressed by pinned `.local` name — see the Smart Relays table above, not this Starlink/HomeNet table |
 
 **Tailscale:** Pi runs Tailscale for remote access. IP assigned by Tailscale (100.x.x.x).
 
