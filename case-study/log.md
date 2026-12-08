@@ -308,3 +308,30 @@ One entry per working session, newest last. Held while work is in progress and f
 3. Todd decides about the WiFi names in code and history.
 4. Items 1 and 3 to 5 of Session 10's list are still open.
 5. Possible playbook lesson, not yet added: a start-of-session check should also look for uncommitted work in the main checkout.
+
+## 2026-12-04: Session 12, merged and cleaned up
+
+**Asked for:** "I merged it", then "Chat over".
+
+**Done**
+- Todd pushed the branch, Claude opened PR #38 and Todd merged it (`83995d2`).
+- Compared the main checkout with the merged `main`: every line added there was on `main`.
+- Todd stashed the 12 old copies (`3b5c551`, `old-copies-merged-in-pr38`) and fast-forwarded local `main`.
+- Todd deleted the old handoff note from Claude's project memory.
+- Moved these closing edits to the main checkout, uncommitted, so the session's worktree could be archived.
+
+**Found**
+- Auto mode denied Claude linking PR #38 to the session, with no reason given, so nothing watched the pull request.
+- Auto mode also denied Claude's retry of the note delete outside the sandbox, so Todd ran it.
+
+**Not checked**
+- The Pi, and whether any workflow ran on the merge. By the path filters none should have.
+- The one comment on PR #38.
+
+**Next**
+1. Todd checks that the Pi is on `8a72957` (PR #38 starts no deploy, so it should not have moved), then runs the live checks: Appearance and Auto on the iPhone, the Home Screen app, and the hotspot switch from a phone that is not on the hotspot.
+2. Confirm `VICTRON_MAC`, `BMS_MAC` and `ECOFLOW_MAC` are set in the Pi's `backend/.env`.
+3. Todd decides about the WiFi names in code and git history.
+4. Smaller: Session 10's item 5.
+5. Waiting on Todd: the rest of Session 10's item 4.
+6. Housekeeping, each Todd's call: the old worktree `van-control-panel-env-880049` (untracked pull request texts) and the stash.
